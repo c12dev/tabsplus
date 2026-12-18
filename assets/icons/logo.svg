@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" fill="none">
+  <defs>
+    <linearGradient id="tp-bg" x1="24" y1="20" x2="232" y2="236" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E6FF2" />
+      <stop offset="100%" stop-color="#5B4FD6" />
+    </linearGradient>
+    <linearGradient id="tp-tab" x1="48" y1="74" x2="208" y2="206" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.98" />
+      <stop offset="100%" stop-color="#E6EEFF" stop-opacity="0.95" />
+    </linearGradient>
+  </defs>
+  <rect x="12" y="12" width="232" height="232" rx="56" fill="url(#tp-bg)" />
+  <!-- Background secondary tab -->
+  <path d="M120 72C120 62.059 128.059 54 138 54H190C199.941 54 208 62.059 208 72V92H120V72Z" fill="#FFFFFF" fill-opacity="0.34" />
+  <!-- Main active browser tab card -->
+  <path d="M48 74C48 62.954 56.954 54 68 54H116C125.941 54 134 62.059 134 72V82H188C199.046 82 208 90.954 208 102V182C208 193.046 199.046 202 188 202H68C56.954 202 48 193.046 48 182V74Z" fill="url(#tp-tab)" />
+  <!-- Plus emblem inside the card -->
+  <rect x="118" y="108" width="20" height="68" rx="10" fill="#1E6FF2" />
+  <rect x="94" y="132" width="68" height="20" rx="10" fill="#1E6FF2" />
+</svg>

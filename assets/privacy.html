@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>TabsPlus Privacy</title>
+    <style>
+      body {
+        font: 15px/1.65 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+        max-width: 680px;
+        padding: 36px 24px;
+        margin: auto;
+        color: #0a2540;
+        background: #f5f8fc;
+      }
+      h1 { font-size: 26px; letter-spacing: -0.02em; }
+      h2 { font-size: 16px; margin-top: 26px; }
+      a { color: #155fd5; }
+      @media (prefers-color-scheme: dark) {
+        body { color: #edf3fc; background: #08111f; }
+        a { color: #70a9ff; }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>TabsPlus — Privacy</h1>
+    <p>
+      TabsPlus is a completely standalone Chrome extension providing a calm New Tab page with categorized Quick Links, Tab Wrangler, screenshots, screen recording, and a full built-in Canvas image editor.
+    </p>
+    <h2>Everything stays on your device</h2>
+    <ul>
+      <li><strong>New Tab preferences, Quick Links &amp; Categories</strong> are stored locally in your Chrome profile (and custom wallpapers in IndexedDB).</li>
+      <li><strong>Tab Wrangler rules, Tab Corral &amp; saved sessions</strong> remain strictly local in Chrome storage.</li>
+      <li><strong>Screenshots, screen recordings &amp; Canvas projects</strong> are captured, edited, and saved entirely locally in your browser using IndexedDB and standard Web APIs.</li>
+    </ul>
+    <h2>Optional external requests</h2>
+    <ul>
+      <li><strong>Weather (opt-in)</strong>: If you enable Weather on New Tab, only the ZIP code or city you enter is sent to Open-Meteo to look up local weather.</li>
+      <li><strong>Quick Link favicons</strong>: Icons for your Quick Links may be loaded via Google's favicon service, with a local letter fallback when offline.</li>
+      <li><strong>Wallpaper URLs (user-initiated)</strong>: When you paste a wallpaper link, TabsPlus fetches that page or image URL to resolve the wallpaper image.</li>
+    </ul>
+    <h2>No analytics, accounts, or tracking</h2>
+    <p>
+      TabsPlus requires no external desktop app, no account, and includes no analytics, advertising, tracking IDs, or remote crash reporting.
+    </p>
+  </body>
+</html>

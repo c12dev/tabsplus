@@ -1,0 +1,450 @@
+/*
+ * Shared TabsPlus design tokens for the Chrome extension.
+ */
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, monospace;
+
+  /* TabsPlus Light (default) */
+  --page: #f5f8fc;
+  --surface: #f5f8fc;
+  --surface-raised: #ffffff;
+  --surface-sunken: #edf2f8;
+  --surface-hover: #edf2f8;
+  --surface-active: #e2eaf4;
+
+  --fg-1: #0a2540;
+  --fg-2: #4a5b72;
+  --fg-muted: #56667b;
+
+  --border-subtle: rgba(10, 37, 64, 0.1);
+  --border-strong: rgba(10, 37, 64, 0.22);
+
+  --primary: #155fd5;
+  --primary-hover: #1252ba;
+  --primary-ink: #ffffff;
+  --accent: #155fd5;
+  --accent-soft: rgba(21, 95, 213, 0.11);
+  --focus-ring: rgba(21, 95, 213, 0.55);
+
+  --accent-purple: #7567d8;
+  --danger: #b5402f;
+  --danger-soft: rgba(181, 64, 47, 0.11);
+  --success: #2f7a56;
+  --success-soft: rgba(47, 122, 86, 0.12);
+
+  --glass-bg: rgba(255, 255, 255, 0.78);
+  --glass-border: rgba(10, 37, 64, 0.12);
+  --shadow-sm: 0 1px 2px rgba(10, 37, 64, 0.06);
+  --shadow-md: 0 10px 30px -12px rgba(10, 37, 64, 0.18);
+  --shadow-lg: 0 24px 60px -16px rgba(10, 37, 64, 0.3);
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  color-scheme: light;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--fg-1);
+  background: var(--page);
+  -webkit-font-smoothing: antialiased;
+}
+
+:root[data-theme-mode="dark"] {
+  --page: #08111f;
+  --surface: #08111f;
+  --surface-raised: #0f1c31;
+  --surface-sunken: #050c17;
+  --surface-hover: #13233c;
+  --surface-active: #1a2d4c;
+
+  --fg-1: #edf3fc;
+  --fg-2: #9db0ca;
+  --fg-muted: #8396b2;
+
+  --border-subtle: rgba(190, 215, 255, 0.11);
+  --border-strong: rgba(190, 215, 255, 0.24);
+
+  --primary: #155fd5;
+  --primary-hover: #1767e8;
+  --primary-ink: #ffffff;
+  --accent: #70a9ff;
+  --accent-soft: rgba(112, 169, 255, 0.16);
+  --focus-ring: rgba(112, 169, 255, 0.65);
+
+  --accent-purple: #8b7cf6;
+  --danger: #e07a68;
+  --danger-soft: rgba(224, 122, 104, 0.16);
+  --success: #6fb58f;
+  --success-soft: rgba(111, 181, 143, 0.16);
+
+  --glass-bg: rgba(15, 28, 49, 0.72);
+  --glass-border: rgba(190, 215, 255, 0.14);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 12px 32px -12px rgba(0, 0, 0, 0.55);
+  --shadow-lg: 0 28px 64px -16px rgba(0, 0, 0, 0.72);
+
+  color-scheme: dark;
+}
+
+/* Color Palettes (both Light & Dark properly themed) */
+:root[data-palette="slate"][data-theme-mode="light"] {
+  --page: #f3f5f8;
+  --surface: #f3f5f8;
+  --surface-raised: #ffffff;
+  --surface-sunken: #e7ecf2;
+  --surface-hover: #e7ecf2;
+  --surface-active: #dce3ec;
+  --fg-1: #162230;
+  --fg-2: #4b5a6b;
+  --fg-muted: #617184;
+  --primary: #335c81;
+  --primary-hover: #284b6a;
+  --accent: #335c81;
+}
+:root[data-palette="slate"][data-theme-mode="dark"] {
+  --page: #11171f;
+  --surface: #11171f;
+  --surface-raised: #1a232e;
+  --surface-sunken: #0b1016;
+  --surface-hover: #222d3b;
+  --surface-active: #2a3748;
+  --primary: #4779a8;
+  --primary-hover: #5389bc;
+  --accent: #8cc2f0;
+}
+
+:root[data-palette="indigo"][data-theme-mode="light"] {
+  --page: #f5f4fc;
+  --surface: #f5f4fc;
+  --surface-raised: #ffffff;
+  --surface-sunken: #ebe8f9;
+  --surface-hover: #ebe8f9;
+  --surface-active: #e0dbf6;
+  --fg-1: #1b1740;
+  --fg-2: #4f4b72;
+  --fg-muted: #67628a;
+  --primary: #5b4fd6;
+  --primary-hover: #4b3fc4;
+  --accent: #5b4fd6;
+}
+:root[data-palette="indigo"][data-theme-mode="dark"] {
+  --page: #0f0e1f;
+  --surface: #0f0e1f;
+  --surface-raised: #191833;
+  --surface-sunken: #090814;
+  --surface-hover: #222144;
+  --surface-active: #2c2a56;
+  --primary: #6a5de0;
+  --primary-hover: #7b6fed;
+  --accent: #a69bff;
+}
+
+:root[data-palette="paper"][data-theme-mode="light"] {
+  --page: #f7f4ee;
+  --surface: #f7f4ee;
+  --surface-raised: #fffdf9;
+  --surface-sunken: #ede7dc;
+  --surface-hover: #ede7dc;
+  --surface-active: #e3dbcd;
+  --fg-1: #231f1a;
+  --fg-2: #5c5347;
+  --fg-muted: #726759;
+  --border-subtle: rgba(35, 31, 26, 0.11);
+  --border-strong: rgba(35, 31, 26, 0.24);
+  --primary: #9c4a2e;
+  --primary-hover: #833c24;
+  --accent: #9c4a2e;
+}
+:root[data-palette="paper"][data-theme-mode="dark"] {
+  --page: #181512;
+  --surface: #181512;
+  --surface-raised: #241f1b;
+  --surface-sunken: #110e0c;
+  --surface-hover: #2e2822;
+  --surface-active: #39312a;
+  --fg-1: #f5efe6;
+  --fg-2: #bfb2a2;
+  --fg-muted: #9b8d7d;
+  --border-subtle: rgba(245, 239, 230, 0.11);
+  --border-strong: rgba(245, 239, 230, 0.22);
+  --primary: #c96a48;
+  --primary-hover: #d87a58;
+  --accent: #e5997b;
+}
+
+:root[data-palette="forest"][data-theme-mode="light"] {
+  --page: #f2f6f3;
+  --surface: #f2f6f3;
+  --surface-raised: #fbfdfb;
+  --surface-sunken: #e4ede6;
+  --surface-hover: #e4ede6;
+  --surface-active: #d7e4da;
+  --fg-1: #142a1f;
+  --fg-2: #425c4e;
+  --fg-muted: #587264;
+  --primary: #276e4e;
+  --primary-hover: #1f5a3f;
+  --accent: #276e4e;
+}
+:root[data-palette="forest"][data-theme-mode="dark"] {
+  --page: #0c1712;
+  --surface: #0c1712;
+  --surface-raised: #14241d;
+  --surface-sunken: #070f0b;
+  --surface-hover: #1b3027;
+  --surface-active: #233d32;
+  --fg-1: #ebf5ef;
+  --fg-2: #9db8aa;
+  --fg-muted: #7f9d8e;
+  --primary: #2f855e;
+  --primary-hover: #389a6e;
+  --accent: #7ad3a8;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: var(--fg-1);
+  background: var(--page);
+  font-family: var(--font-sans);
+}
+
+button, input, select, textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2.5px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* macOS grouped settings primitives (matches app/renderer/src/routes/settings/settings-form.css) */
+.mac-group-heading {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fg-2);
+  margin: 16px 0 6px 2px;
+}
+.mac-group-heading:first-child {
+  margin-top: 2px;
+}
+
+.mac-group {
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.mac-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+  padding: 8px 12px;
+}
+.mac-row + .mac-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 12px;
+  right: 12px;
+  height: 1px;
+  background: var(--border-subtle);
+}
+.mac-row-stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.mac-row-label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.mac-row-label strong {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fg-1);
+}
+.mac-row-label small {
+  font-size: 11px;
+  color: var(--fg-muted);
+  line-height: 1.35;
+}
+
+/* Native-feel macOS toggle switch */
+.mac-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 34px;
+  height: 20px;
+  flex-shrink: 0;
+  cursor: default;
+}
+.mac-switch input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  z-index: 1;
+  cursor: default;
+}
+.mac-switch-track {
+  width: 34px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--surface-active);
+  border: 1px solid var(--border-subtle);
+  transition: background 0.14s ease, border-color 0.14s ease;
+  position: relative;
+  pointer-events: none;
+}
+.mac-switch-track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+  transition: transform 0.14s ease;
+}
+.mac-switch input:checked + .mac-switch-track {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+.mac-switch input:checked + .mac-switch-track::after {
+  transform: translateX(14px);
+}
+.mac-switch input:focus-visible + .mac-switch-track {
+  outline: 2.5px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* macOS segmented control */
+.mac-segmented {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-subtle);
+  gap: 2px;
+}
+.mac-segmented button {
+  height: 24px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg-2);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.mac-segmented button[aria-pressed="true"] {
+  background: var(--surface-raised);
+  color: var(--fg-1);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Standard buttons & inputs */
+.p-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-raised);
+  color: var(--fg-1);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+.p-btn:hover:not(:disabled) {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+}
+.p-btn:disabled {
+  opacity: 0.45;
+}
+.p-btn.primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-ink);
+}
+.p-btn.primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+}
+.p-btn.ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--fg-2);
+}
+.p-btn.ghost:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--fg-1);
+}
+.p-btn.danger {
+  color: var(--danger);
+}
+.p-btn.lg {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.p-input, .p-select, .p-textarea {
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-raised);
+  color: var(--fg-1);
+  font-size: 12.5px;
+}
+.p-input:hover, .p-select:hover, .p-textarea:hover {
+  border-color: var(--border-strong);
+}
+.p-textarea {
+  height: auto;
+  min-height: 68px;
+  padding: 7px 9px;
+  resize: vertical;
+  line-height: 1.45;
+}
+.p-input::placeholder, .p-textarea::placeholder {
+  color: var(--fg-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
