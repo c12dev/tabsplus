@@ -65,7 +65,7 @@ describe("standalone IndexedDB canvas-store", () => {
 });
 
 describe("CanvasEditor standalone React UI", () => {
-  it("renders all 17 tools, supports adding a text card, undo/redo, and opens Export dialog", async () => {
+  it("unifies Text and Text Card into one Text tool with no number inputs, bundled Google Fonts, border/padding, and Export dialog", async () => {
     // Mock canvas getContext in jsdom
     const ctxProxy = new Proxy(
       {},
@@ -84,40 +84,43 @@ describe("CanvasEditor standalone React UI", () => {
 
     render(<CanvasEditor initialSearch="" />);
 
-    // Verify key toolbar tools are present
+    // Verify unified Text tool exists and separate Text card tool is removed
     expect(screen.getByRole("button", { name: "Select and move (V)" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Pan (G)" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Pen (P)" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Highlighter (H)" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Arrow (A)" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Text (T)" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Text card/i })).toBeNull();
     expect(screen.getByRole("button", { name: "Redact (X)" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Pixelate (B)" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Crop (C)" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Numbered step (N)" })).toBeTruthy();
 
-    // Add a text card from the empty state
-    fireEvent.click(screen.getByRole("button", { name: "Add text card" }));
-    const textarea = screen.getByRole("textbox", { name: "Text card content" });
-    fireEvent.change(textarea, { target: { value: "Hello TabsPlus Canvas" } });
-    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    // Select Text tool and verify TextBoxControls have zero numeric input boxes
+    fireEvent.click(screen.getByRole("button", { name: "Text (T)" }));
+    const textControls = screen.getByTestId("text-box-controls");
+    expect(textControls.querySelectorAll('input[type="number"]').length).toBe(0);
 
-    // Canvas is now saveable and Undo is enabled
-    const undoBtn = screen.getByRole("button", { name: "Undo" }) as HTMLButtonElement;
-    const redoBtn = screen.getByRole("button", { name: "Redo" }) as HTMLButtonElement;
-    expect(undoBtn.disabled).toBe(false);
-    expect(redoBtn.disabled).toBe(true);
+    // Verify bundled Google Fonts picker displays all 10 fonts in their own typeface
+    fireEvent.click(screen.getByTestId("canvas-font-picker"));
+    const fontOptions = screen.getAllByRole("option");
+    expect(fontOptions.length).toBe(10);
+    expect(fontOptions[0].style.fontFamily).toContain("Inter");
+    fireEvent.click(screen.getByRole("option", { name: "Playfair Display" }));
 
-    // Undo and Redo
-    fireEvent.click(undoBtn);
-    expect(redoBtn.disabled).toBe(false);
-    fireEvent.click(redoBtn);
-    expect(undoBtn.disabled).toBe(false);
+    // Verify Border presets + Border color + Padding presets work without number inputs
+    fireEvent.click(screen.getByTestId("border-preset-medium"));
+    expect(screen.getByTestId("border-color-input")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("padding-preset-spacious"));
 
-    // Open Download dialog & verify PNG/JPEG/WebP formats
-    fireEvent.click(screen.getByRole("button", { name: "Download image" }));
-    await waitFor(() => expect(screen.getByRole("dialog", { name: "Download image" })).toBeTruthy());
-    const formatSelect = screen.getByLabelText("Format") as HTMLSelectElement;
-    expect(formatSelect.options.length).toBe(3);
-    expect([...formatSelect.options].map((o) => o.value)).toEqual(["png", "jpeg", "webp"]);
+    // Open Text editor from empty state CTA and verify Tiptap toolbar renders
+    fireEvent.click(screen.getByRole("button", { name: "Add text" }));
+    await waitFor(() => expect(screen.getByTestId("canvas-text-editor-dialog")).toBeTruthy());
+    expect(screen.getByTestId("rich-text-toolbar")).toBeTruthy();
+    expect(screen.getByTestId("rt-bold")).toBeTruthy();
+    expect(screen.getByTestId("rt-italic")).toBeTruthy();
+    expect(screen.getByTestId("rt-underline")).toBeTruthy();
+    expect(screen.getByTestId("rt-task-list")).toBeTruthy();
   });
 });

@@ -33,6 +33,7 @@ test("source, assets, scripts, and built dist contain zero Pensiv or companion-s
     "page-images.html",
     "canvas.html",
     "save-link.html",
+    "sticky.html",
   ].map((name) => path.join(root, name));
 
   const files = [...rootFiles, ...dirsToCheck.flatMap((dir) => walk(dir))].filter((file) =>
@@ -87,6 +88,8 @@ test("dist/manifest.json is valid MV3 for TabsPlus with all required icons and e
     "canvas.js",
     "save-link.html",
     "save-link.js",
+    "sticky.html",
+    "sticky.js",
     "display.html",
     "page-images.html",
     "privacy.html",

@@ -1,4 +1,6 @@
 @import "../tokens.css";
+@import "../rich-text/fonts.css";
+@import "../rich-text/rich-text.css";
 
 html, body, #root {
   height: 100%;
@@ -378,6 +380,86 @@ html, body, #root {
   position: absolute;
   pointer-events: none;
   border: 2px solid var(--primary);
+}
+
+/* Crop-style 8-handle direct manipulation frame for Text boxes */
+.cv-text-frame {
+  position: absolute;
+  pointer-events: none;
+  border: 2px solid var(--primary);
+  border-radius: 6px;
+}
+
+.cv-text-frame .cv-crop-handle {
+  pointer-events: auto;
+}
+
+.cv-text-grip {
+  pointer-events: none;
+  display: block;
+  background: var(--surface-raised);
+  border: 1.5px solid var(--primary);
+  box-shadow: 0 1px 3px rgba(10, 37, 64, 0.28);
+}
+.cv-text-grip.is-corner {
+  width: 10px;
+  height: 10px;
+  border-radius: 2.5px;
+}
+.cv-text-grip.is-horiz {
+  width: 24px;
+  max-width: 60%;
+  height: 6px;
+  border-radius: 999px;
+}
+.cv-text-grip.is-vert {
+  width: 6px;
+  height: 24px;
+  max-height: 60%;
+  border-radius: 999px;
+}
+
+.cv-text-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.cv-rich-modal-card {
+  width: min(680px, 100%);
+  gap: 12px;
+}
+
+.cv-rich-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cv-rich-modal-hint {
+  font-size: 11.5px;
+  color: var(--fg-muted);
+}
+
+.cv-rich-modal-controls {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface);
+}
+
+.cv-rich-preview-frame {
+  min-height: 200px;
+  max-height: 360px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.cv-rich-preview-frame .rt-editor-body {
+  min-height: 140px;
 }
 
 .cv-resize-handle {

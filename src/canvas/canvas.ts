@@ -1,6 +1,9 @@
+import { DEFAULT_FONT_ID } from "../rich-text/fonts";
+import { plainTextToRichDoc } from "../rich-text/tiptap-utils";
 import {
   arrowHead,
   bounds,
+  contrastingInk,
   drawBoxText,
   drawShape,
   move,
@@ -104,12 +107,67 @@ export function sceneBounds(
   return union(rects);
 }
 
+/**
+ * Migrate a legacy Text Card (`type: "card"` or `"text-card"`) into a unified
+ * Canvas Text shape, preserving its ID (for connections), bounds, color, and copy.
+ */
+export function migrateLegacyCardToTextShape(node: {
+  id: string;
+  color: string;
+  rect: Rect;
+  text: string;
+}): Shape {
+  return {
+    id: node.id,
+    type: "text",
+    color: contrastingInk(node.color),
+    width: 4,
+    points: [{ x: node.rect.x, y: node.rect.y }],
+    text: node.text,
+    richDoc: plainTextToRichDoc(node.text),
+    box: {
+      w: node.rect.w,
+      h: node.rect.h,
+      fontSize: 24,
+      background: node.color,
+      opacity: 100,
+      border: node.color,
+      borderWidth: 0,
+      padding: 12,
+      fontFamily: DEFAULT_FONT_ID,
+      borderRadius: 10,
+    },
+  };
+}
+
 export function parseCanvas(json: string | null): CanvasDoc {
   const raw = json ? safeJson(json) : null;
   if (raw?.version !== 1) return { ...EMPTY_CANVAS };
+  const baseDoc = parseDoc(raw);
+  const nodes: CanvasNode[] = [];
+  const migratedTextShapes: Shape[] = [];
+
+  if (Array.isArray(raw?.nodes)) {
+    for (const candidate of raw.nodes) {
+      if (!candidate || typeof candidate !== "object") continue;
+      if (
+        (candidate.type === "card" || candidate.type === "text-card") &&
+        typeof candidate.id === "string" &&
+        typeof candidate.color === "string" &&
+        typeof candidate.text === "string" &&
+        validRect(candidate.rect)
+      ) {
+        migratedTextShapes.push(migrateLegacyCardToTextShape(candidate));
+      } else if (isCanvasNode(candidate)) {
+        nodes.push(candidate);
+      }
+    }
+  }
+
   return {
-    ...parseDoc(raw),
-    nodes: Array.isArray(raw?.nodes) ? raw.nodes.filter(isCanvasNode) : [],
+    ...baseDoc,
+    shapes: [...migratedTextShapes, ...baseDoc.shapes],
+    nodes,
     connections: Array.isArray(raw?.connections) ? raw.connections.filter(isConnection) : [],
     background:
       typeof raw?.background === "string" && /^#[\da-f]{6}$/i.test(raw.background)
@@ -135,7 +193,7 @@ function isCanvasNode(node: CanvasNode): boolean {
   }
   return node.type === "image"
     ? typeof node.asset === "string" && /^canvas-[\w-]+(?:\.[\w-]+)?$/.test(node.asset)
-    : (node.type === "card" || node.type === "section") && typeof node.text === "string";
+    : node.type === "section" && typeof node.text === "string";
 }
 
 function isConnection(edge: Connection): boolean {
@@ -256,6 +314,43 @@ export function reorderObject(
 
 export type CropHandle = "nw" | "n" | "ne" | "e" | "se" | "s" | "sw" | "w";
 export const CROP_HANDLES: readonly CropHandle[] = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
+
+/**
+ * Crop-style 8-handle direct manipulation for Text boxes (and boxes on the infinite canvas).
+ */
+export function resizeBox(
+  rect: Rect,
+  handle: CropHandle,
+  point: Pt,
+  minW = 64,
+  minH = 40,
+  maxSize = 16384,
+): Rect {
+  let l = rect.x;
+  let t = rect.y;
+  let r = rect.x + rect.w;
+  let b = rect.y + rect.h;
+
+  if (handle.includes("w")) {
+    l = clamp(point.x, r - maxSize, r - minW);
+  }
+  if (handle.includes("e")) {
+    r = clamp(point.x, l + minW, l + maxSize);
+  }
+  if (handle.includes("n")) {
+    t = clamp(point.y, b - maxSize, b - minH);
+  }
+  if (handle.includes("s")) {
+    b = clamp(point.y, t + minH, t + maxSize);
+  }
+
+  return {
+    x: Math.round(l),
+    y: Math.round(t),
+    w: Math.max(minW, Math.round(r - l)),
+    h: Math.max(minH, Math.round(b - t)),
+  };
+}
 
 export function rectsEqual(a: Rect | null, b: Rect | null, epsilon = 1e-3): boolean {
   if (a === b) return true;
@@ -416,9 +511,7 @@ function drawNode(ctx: CanvasRenderingContext2D, node: CanvasNode, images: Image
     drawBoxText(ctx, node.text, { x: x + 4, y: y + 4, w: titleWidth, h: 29 }, 16, 5);
   } else {
     ctx.fillRect(x, y, w, h);
-    const parts = node.color.match(/[\da-f]{2}/gi)?.map((part) => parseInt(part, 16)) ?? [0, 0, 0];
-    const luminance = parts[0] * 0.2126 + parts[1] * 0.7152 + parts[2] * 0.0722;
-    ctx.fillStyle = luminance > 145 ? "#0a2540" : "#ffffff";
+    ctx.fillStyle = contrastingInk(node.color);
     drawBoxText(ctx, node.text, node.rect, 24, 12);
   }
   ctx.restore();
@@ -433,7 +526,10 @@ function edgePoint(rect: Rect, target: Pt): Pt {
 }
 
 function drawConnections(ctx: CanvasRenderingContext2D, doc: CanvasDoc, primary: Rect | null) {
-  const byId = new Map(doc.nodes.map((node) => [node.id, node.rect]));
+  const byId = new Map<string, Rect>(doc.nodes.map((node) => [node.id, node.rect]));
+  for (const shape of doc.shapes) {
+    if (shape.type === "text") byId.set(shape.id, bounds(shape));
+  }
   if (primary) byId.set(PRIMARY_IMAGE, primary);
   for (const edge of doc.connections) {
     const from = byId.get(edge.from);

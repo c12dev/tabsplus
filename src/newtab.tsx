@@ -27,6 +27,11 @@ import { useWranglerSnapshot } from "./tab-wrangler-client";
 import { fetchWeather, getCachedWeather, type WeatherReading } from "./weather";
 import { QuickLinksSection } from "./QuickLinksSection";
 import type { QuickLink, QuickLinkCategory } from "./quick-links.js";
+import { StickiesSection } from "./stickies/StickiesSection";
+import { useStickiesStore } from "./stickies/stickies-store";
+import "./rich-text/fonts.css";
+import "./rich-text/rich-text.css";
+import "./stickies/stickies.css";
 import "./newtab.css";
 
 type WallpaperId = "adaptive" | "dusk" | "dawn" | "ink" | "aurora" | "sierra" | "solid" | "custom" | "url";
@@ -42,7 +47,7 @@ type Dashboard = {
   zipCode: string;
   temperature: "f" | "c";
   clockFormat: "12h" | "24h";
-  modules: { clock: boolean; links: boolean; tabs: boolean };
+  modules: { clock: boolean; links: boolean; stickies: boolean; tabs: boolean };
   links: QuickLink[];
   categories: QuickLinkCategory[];
   searchTarget: SearchTarget;
@@ -585,6 +590,16 @@ function Settings({
             </div>
             <div className="mac-row">
               <div className="mac-row-label">
+                <strong>Stickies</strong>
+              </div>
+              <Toggle
+                label="Stickies"
+                checked={d.modules.stickies}
+                onChange={(checked) => save({ ...d, modules: { ...d.modules, stickies: checked } })}
+              />
+            </div>
+            <div className="mac-row">
+              <div className="mac-row-label">
                 <strong>Open tabs button</strong>
               </div>
               <Toggle
@@ -832,6 +847,11 @@ function NewTab() {
   const [tabCount, setTabCount] = React.useState(0);
   const [customUrl, setCustomUrl] = React.useState<string | null>(null);
   const [wrangler] = useWranglerSnapshot();
+  const { notes: stickyNotes } = useStickiesStore();
+  const activeStickyCount = React.useMemo(
+    () => stickyNotes.filter((n) => n.trashedAt === null).length,
+    [stickyNotes],
+  );
 
   React.useEffect(() => {
     const onHash = () => {
@@ -922,6 +942,37 @@ function NewTab() {
               onOpenSettings={() => setDrawer("settings")}
             />
           )}
+          <a
+            className="chip chip-stickies"
+            href="#stickies"
+            title="Jump to Stickies"
+            onClick={(event) => {
+              event.preventDefault();
+              if (!d.modules.stickies) {
+                save({ ...d, modules: { ...d.modules, stickies: true } });
+              }
+              requestAnimationFrame(() => {
+                document.getElementById("stickies")?.scrollIntoView({ behavior: "smooth", block: "start" });
+              });
+            }}
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z" />
+              <path d="M15 3v4a2 2 0 0 0 2 2h4" />
+            </svg>
+            <span>Stickies</span>
+            {activeStickyCount > 0 && <span className="chip-muted">{activeStickyCount}</span>}
+          </a>
           <a className="chip chip-canvas" href="canvas.html" title="Open TabsPlus Canvas editor">
             <svg
               width="14"
@@ -979,6 +1030,7 @@ function NewTab() {
               onChange={(next) => save({ ...d, links: next.links, categories: next.categories })}
             />
           )}
+          {d.modules.stickies && <StickiesSection />}
         </main>
       </div>
 

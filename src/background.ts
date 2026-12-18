@@ -16,6 +16,7 @@ import {
   initTabWrangler,
 } from "./tab-wrangler-bg";
 import { resolveWallpaperUrlInBackground } from "./wallpaper-url-bg";
+import { createNewSticky, getStickyById } from "./stickies/stickies-store";
 
 let chain = Promise.resolve();
 const serial = <T>(fn: () => Promise<T>): Promise<T> => {
@@ -81,6 +82,36 @@ async function openSaveLinkPrompt(link: { url: string; title?: string }) {
   } catch {
     await chrome.tabs.create({ url });
   }
+}
+
+async function openStickyWindow(noteId: string) {
+  const targetUrl = chrome.runtime.getURL(`sticky.html?${new URLSearchParams({ id: noteId })}`);
+  // Check if this sticky is already popped out and focus it instead of opening a duplicate
+  const allWindows = await chrome.windows.getAll({ populate: true }).catch(() => []);
+  for (const win of allWindows) {
+    const match = win.tabs?.find((tab) => tab.url === targetUrl);
+    if (match && win.id !== undefined) {
+      await chrome.windows.update(win.id, { focused: true });
+      return { focused: true, windowId: win.id };
+    }
+  }
+
+  const note = await getStickyById(noteId).catch(() => null);
+  const width = note?.windowBounds?.width ?? 340;
+  const height = note?.collapsed ? 76 : note?.windowBounds?.height ?? 380;
+  const createOpts: chrome.windows.CreateData = {
+    url: targetUrl,
+    type: "popup",
+    width,
+    height,
+    focused: true,
+  };
+  if (note?.windowBounds?.left !== undefined && note?.windowBounds?.top !== undefined) {
+    createOpts.left = note.windowBounds.left;
+    createOpts.top = note.windowBounds.top;
+  }
+  const created = await chrome.windows.create(createOpts);
+  return { opened: true, windowId: created?.id };
 }
 
 async function openBlobInCanvas(blob: Blob, title: string) {
@@ -212,6 +243,16 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
         return { opened: true };
       }
 
+      case "stickies.popout": {
+        const noteId = typeof message.noteId === "string" ? message.noteId.trim() : "";
+        if (!noteId) throw new Error("Missing sticky note ID.");
+        return openStickyWindow(noteId);
+      }
+
+      case "stickies.changed": {
+        return { synced: true };
+      }
+
       default:
         throw new Error("Unknown extension action.");
     }
@@ -254,6 +295,12 @@ chrome.runtime.onInstalled.addListener(() => {
       contexts: ["page", "selection", "image", "link"],
       documentUrlPatterns: ["http://*/*", "https://*/*"],
     });
+    chrome.contextMenus.create({
+      id: "tabsplus-save-sticky",
+      title: "Save selection to Sticky",
+      contexts: ["selection"],
+      documentUrlPatterns: ["http://*/*", "https://*/*"],
+    });
   });
 });
 
@@ -262,6 +309,13 @@ chrome.commands.onCommand.addListener((command, tab) => {
     if (handled) return;
     if (command === "save-quick-link" && tab?.url) {
       void openSaveLinkPrompt({ url: tab.url, title: tab.title }).catch(() => notifyBadge("!"));
+      return;
+    }
+    if (command === "new-sticky") {
+      void (async () => {
+        const created = await createNewSticky();
+        await openStickyWindow(created.id);
+      })().catch(() => notifyBadge("!"));
       return;
     }
     if (command === "annotate-area" && tab?.id !== undefined) {
@@ -294,6 +348,15 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
     }
     if (info.menuItemId === "tabsplus-edit-image" && info.srcUrl) {
       await openImageUrlInCanvas(info.srcUrl);
+      notifyBadge("OK");
+      return;
+    }
+    if (info.menuItemId === "tabsplus-save-sticky" && info.selectionText?.trim()) {
+      const created = await createNewSticky({
+        title: tab?.title ? tab.title.slice(0, 80) : "",
+        text: info.selectionText.trim(),
+      });
+      await openStickyWindow(created.id);
       notifyBadge("OK");
       return;
     }

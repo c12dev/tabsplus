@@ -28,7 +28,6 @@ import {
   Redo2,
   Scan,
   Square,
-  StickyNote,
   Trash2,
   Type,
   Undo2,
@@ -36,6 +35,14 @@ import {
 } from "lucide-react";
 import { BrandMark } from "../BrandMark";
 import { downloadFile } from "../utils";
+import { RichTextEditor } from "../rich-text/RichTextEditor";
+import { DEFAULT_FONT_ID } from "../rich-text/fonts";
+import {
+  ensureRichDoc,
+  plainTextToRichDoc,
+  richDocToPlainText,
+  type RichTextDoc,
+} from "../rich-text/tiptap-utils";
 import { ExportDialog, type Destination, type ExportRegion } from "./ExportDialog";
 import {
   ColorField,
@@ -94,6 +101,7 @@ import {
   rectsEqual,
   renderCanvasPreview,
   reorderObject,
+  resizeBox,
   resizeCrop,
   sceneBounds,
   union,
@@ -104,7 +112,7 @@ import {
   type ExportFormat,
 } from "./canvas";
 
-type Tool = ImageTool | "hand" | "card" | "section" | "connect" | "region";
+type Tool = ImageTool | "hand" | "section" | "connect" | "region";
 
 const TOOLS: { id: Tool; key: string; label: string; icon: typeof Circle }[] = [
   { id: "select", key: "v", label: "Select and move", icon: MousePointer2 },
@@ -120,8 +128,7 @@ const TOOLS: { id: Tool; key: string; label: string; icon: typeof Circle }[] = [
   { id: "redact", key: "x", label: "Redact", icon: EyeOff },
   { id: "pixelate", key: "b", label: "Pixelate", icon: Grid3x3 },
   { id: "crop", key: "c", label: "Crop", icon: Crop },
-  { id: "card", key: "k", label: "Text card", icon: StickyNote },
-  { id: "connect", key: "j", label: "Connect cards", icon: Link2 },
+  { id: "connect", key: "j", label: "Connect objects", icon: Link2 },
   { id: "section", key: "f", label: "Section", icon: Frame },
   { id: "region", key: "e", label: "Select export area", icon: Scan },
 ];
@@ -137,7 +144,7 @@ interface View {
 }
 const INITIAL_VIEW: View = { x: 0, y: 0, zoom: 1 };
 
-type Editable = (Shape & { type: "text" }) | (CanvasNode & { type: "card" | "section" });
+type Editable = (Shape & { type: "text" }) | (CanvasNode & { type: "section" });
 
 type Gesture =
   | { type: "pan"; screen: Pt; view: View }
@@ -147,7 +154,15 @@ type Gesture =
   | { type: "crop-resize"; handle: CropHandle; start: Pt; initial: Rect; moved: boolean; previousDraft: Rect | null }
   | { type: "draw"; shape: Shape }
   | { type: "move"; start: Pt; ids: Set<string>; next: CanvasDoc }
-  | { type: "resize"; object: CanvasObject; start: Pt; next: CanvasDoc };
+  | { type: "resize"; object: CanvasObject; start: Pt; next: CanvasDoc }
+  | {
+      type: "box-resize";
+      object: Shape & { type: "text" };
+      handle: CropHandle;
+      start: Pt;
+      initial: Rect;
+      next: CanvasDoc;
+    };
 
 const CROP_HANDLE_CURSORS: Record<CropHandle, string> = {
   nw: "cv-cursor-nwse",
@@ -167,29 +182,31 @@ function cropHandlePoint(rect: Rect, handle: CropHandle): Pt {
   };
 }
 
-function cropHandleLabel(handle: CropHandle): string {
+function boxHandleLabel(handle: CropHandle, subject = "crop"): string {
   switch (handle) {
     case "nw":
-      return "Resize crop from top-left corner";
+      return `Resize ${subject} from top-left corner`;
     case "n":
-      return "Resize crop from top edge";
+      return `Resize ${subject} from top edge`;
     case "ne":
-      return "Resize crop from top-right corner";
+      return `Resize ${subject} from top-right corner`;
     case "e":
-      return "Resize crop from right edge";
+      return `Resize ${subject} from right edge`;
     case "se":
-      return "Resize crop from bottom-right corner";
+      return `Resize ${subject} from bottom-right corner`;
     case "s":
-      return "Resize crop from bottom edge";
+      return `Resize ${subject} from bottom edge`;
     case "sw":
-      return "Resize crop from bottom-left corner";
+      return `Resize ${subject} from bottom-left corner`;
     case "w":
-      return "Resize crop from left edge";
+      return `Resize ${subject} from left edge`;
   }
 }
 
+const cropHandleLabel = (handle: CropHandle) => boxHandleLabel(handle, "crop");
+
 const isEditable = (object: CanvasObject): object is Editable =>
-  ["text", "card", "section"].includes(object.type);
+  object.type === "text" || object.type === "section";
 
 function replaceObject(doc: CanvasDoc, object: CanvasObject): CanvasDoc {
   if ("rect" in object) {
@@ -212,9 +229,13 @@ function legacyBox(shape: Shape): TextBox {
   const rect = bounds(shape);
   return {
     ...DEFAULT_BOX,
-    w: Math.ceil(rect.w) + 16,
-    h: Math.ceil(rect.h) + 12,
+    w: Math.max(160, Math.ceil(rect.w) + 28),
+    h: Math.max(72, Math.ceil(rect.h) + 24),
     fontSize: textSize(shape.width),
+    opacity: 0,
+    borderWidth: 0,
+    padding: 12,
+    fontFamily: DEFAULT_FONT_ID,
   };
 }
 
@@ -312,6 +333,19 @@ function CanvasSession({
   const [view, setView] = React.useState(INITIAL_VIEW);
   const [viewport, setViewport] = React.useState({ w: 0, h: 0 });
   const [savedList, setSavedList] = React.useState<SavedCanvasSummary[]>([]);
+  const [fontsTick, setFontsTick] = React.useState(0);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    if (typeof document !== "undefined" && "fonts" in document && document.fonts?.ready) {
+      void document.fonts.ready.then(() => {
+        if (!cancelled) setFontsTick((n) => n + 1);
+      });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const stageRef = React.useRef<HTMLDivElement>(null);
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
@@ -411,7 +445,7 @@ function CanvasSession({
       draft,
       revealCrop: cropping,
     });
-  }, [base, liveDoc, decodedImages, scene, draft, cropping, saveable, view.zoom]);
+  }, [base, liveDoc, decodedImages, scene, draft, cropping, saveable, view.zoom, fontsTick]);
 
   const commit = (next: CanvasDoc, colorField?: string) => {
     if (next === doc) return;
@@ -691,6 +725,10 @@ function CanvasSession({
 
   const changeColor = (color: string, colorField?: string) => {
     setSettings((current) => ({ ...current, color }));
+    if (editing?.type === "text") {
+      setEditing((current) => (current?.type === "text" ? { ...current, color } : current));
+      return;
+    }
     if (active && active.type !== "image") commit(replaceObject(doc, { ...active, color }), colorField);
   };
   const changeWidth = (width: number) => {
@@ -702,9 +740,11 @@ function CanvasSession({
   const scaled = (width: number) => Math.round(width * Math.max(1, (base?.image.naturalWidth ?? 1) / 1200));
   const defaultDiameter = settings.marker ?? Math.round(stepRadius(scaled(settings.width)) * 2);
   const currentBox =
-    active?.type === "text"
-      ? active.box ?? legacyBox(active)
-      : settings.box ?? { ...DEFAULT_BOX, fontSize: textSize(scaled(settings.width)) };
+    editing?.type === "text"
+      ? editing.box ?? DEFAULT_BOX
+      : active?.type === "text"
+        ? active.box ?? legacyBox(active)
+        : settings.box ?? DEFAULT_BOX;
   const diameter =
     active?.type === "step" ? active.diameter ?? Math.round(stepRadius(active.width) * 2) : defaultDiameter;
   const cropLimit = base ? imageBounds(base.image) : board;
@@ -730,7 +770,11 @@ function CanvasSession({
   const activeCrop = cropping ? cropDraft ?? doc.crop : null;
   const hasPendingCrop = cropping && cropDraft !== null;
 
-  const beginText = (point: Pt) =>
+  const beginText = (point: Pt) => {
+    const box: TextBox = {
+      ...DEFAULT_BOX,
+      ...(settings.box ?? {}),
+    };
     setEditing({
       type: "text",
       id: crypto.randomUUID(),
@@ -738,16 +782,10 @@ function CanvasSession({
       width: scaled(settings.width),
       points: [point],
       text: "",
-      box: currentBox,
+      richDoc: plainTextToRichDoc(""),
+      box,
     });
-  const beginCard = (point: Pt) =>
-    setEditing({
-      type: "card",
-      id: crypto.randomUUID(),
-      color: settings.color,
-      rect: { ...point, w: 260, h: 150 },
-      text: "",
-    });
+  };
 
   const startCropMove = (event: React.PointerEvent) => {
     if (
@@ -831,10 +869,16 @@ function CanvasSession({
       return;
     }
     if (tool === "connect") {
+      const targetText = [...doc.shapes]
+        .reverse()
+        .find((shape) => shape.type === "text" && contains(bounds(shape), point));
       const node = [...doc.nodes]
         .reverse()
         .find((candidate) => contains(candidate.rect, point) && candidate.type !== "section");
-      const id = node?.id ?? (base && contains(doc.crop ?? cropLimit, point) ? PRIMARY_IMAGE : null);
+      const id =
+        targetText?.id ??
+        node?.id ??
+        (base && contains(doc.crop ?? cropLimit, point) ? PRIMARY_IMAGE : null);
       if (!id) {
         setConnectionStart(null);
         return;
@@ -896,10 +940,6 @@ function CanvasSession({
     }
     if (tool === "text") {
       beginText(point);
-      return;
-    }
-    if (tool === "card") {
-      beginCard(point);
       return;
     }
     const id = crypto.randomUUID();
@@ -984,6 +1024,19 @@ function CanvasSession({
         );
         setMotion(drag.next);
       }
+    } else if (drag.type === "box-resize") {
+      const dx = point.x - drag.start.x;
+      const dy = point.y - drag.start.y;
+      const origin = cropHandlePoint(drag.initial, drag.handle);
+      const nextRect = resizeBox(drag.initial, drag.handle, { x: origin.x + dx, y: origin.y + dy }, 64, 40);
+      const existingBox = drag.object.box ?? legacyBox(drag.object);
+      const resized: Shape = {
+        ...drag.object,
+        points: [{ x: nextRect.x, y: nextRect.y }],
+        box: { ...existingBox, w: nextRect.w, h: nextRect.h },
+      };
+      drag.next = replaceObject(doc, resized);
+      setMotion(drag.next);
     } else {
       const object = drag.object;
       const rect = objectBounds(object);
@@ -1029,7 +1082,7 @@ function CanvasSession({
       return;
     }
     if (cancelled) return;
-    if (drag.type === "move" || drag.type === "resize") commit(drag.next);
+    if (drag.type === "move" || drag.type === "resize" || drag.type === "box-resize") commit(drag.next);
     if (drag.type === "draw") {
       const first = drag.shape.points[0];
       const last = drag.shape.points.at(-1)!;
@@ -1173,6 +1226,9 @@ function CanvasSession({
     if (!to || busy) return;
     setBusy(true);
     setError(null);
+    if (typeof document !== "undefined" && "fonts" in document && document.fonts?.ready) {
+      await document.fonts.ready;
+    }
     const render = (area: Rect, width: number, height: number, format: ExportFormat) => {
       const output = document.createElement("canvas");
       paintCanvas(output, base?.image ?? null, doc, decodedImages, area, {
@@ -1281,12 +1337,18 @@ function CanvasSession({
     commit({ ...doc, background }, colorField);
   };
   const editObject = (object: Editable) => {
-    if (object.type !== "text" || object.box) {
+    if (object.type !== "text") {
       setEditing(object);
       return;
     }
     const rect = bounds(object);
-    setEditing({ ...object, points: [{ x: rect.x, y: rect.y }], box: legacyBox(object) });
+    const box = object.box ? { ...DEFAULT_BOX, ...object.box } : legacyBox(object);
+    setEditing({
+      ...object,
+      points: [{ x: rect.x, y: rect.y }],
+      richDoc: ensureRichDoc(object.richDoc, object.text ?? ""),
+      box,
+    });
   };
 
   const stageCursorClass =
@@ -1508,7 +1570,7 @@ function CanvasSession({
           const point = worldAt(screenAt(event.clientX, event.clientY));
           const object = hitObject(doc, point);
           if (object && isEditable(object)) editObject(object);
-          else if (!object && !base) beginCard(point);
+          else if (!object && !base) beginText(point);
         }}
         onDragEnter={acceptImageDrag}
         onDragOver={acceptImageDrag}
@@ -1541,7 +1603,7 @@ function CanvasSession({
               <div className="cv-empty-card">
                 <h2>Start a canvas</h2>
                 <p>
-                  Paste (⌘V / Ctrl+V) or drop an image, open a saved canvas below, or start with a blank text card.
+                  Paste (⌘V / Ctrl+V) or drop an image, open a saved canvas below, or start with a rich Text box.
                 </p>
                 <div className="cv-empty-actions">
                   <button
@@ -1556,10 +1618,10 @@ function CanvasSession({
                   <button
                     type="button"
                     className="p-btn"
-                    onClick={() => beginCard(worldAt(stageCenter))}
+                    onClick={() => beginText(worldAt(stageCenter))}
                   >
-                    <StickyNote size={15} />
-                    <span>Add text card</span>
+                    <Type size={15} />
+                    <span>Add text</span>
                   </button>
                 </div>
               </div>
@@ -1621,58 +1683,112 @@ function CanvasSession({
 
         {[...liveDoc.nodes, ...liveDoc.shapes]
           .filter((object) => selected.has(object.id) || object.id === connectionStart)
-          .map((object) => (
-            <div key={object.id} className="cv-selection-box" style={projected(objectBounds(object))}>
-              {selected.size === 1 && ("rect" in object || object.type === "text" || object.type === "step") && (
-                <button
-                  type="button"
-                  aria-label="Resize selected object"
-                  className="cv-resize-handle"
-                  onPointerDown={(event) => {
-                    if (event.button !== 0 || busy) return;
-                    event.stopPropagation();
-                    event.preventDefault();
-                    stageRef.current!.setPointerCapture?.(event.pointerId);
-                    gesture.current = {
-                      type: "resize",
-                      object,
-                      start: worldAt(screenAt(event.clientX, event.clientY)),
-                      next: doc,
-                    };
-                  }}
-                  onKeyDown={(event) => {
-                    if (!["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"].includes(event.key)) return;
-                    event.preventDefault();
-                    const by = ["ArrowRight", "ArrowDown"].includes(event.key) ? 10 : -10;
-                    if (object.type === "step") {
-                      commit(replaceObject(doc, { ...object, diameter: clamp(diameter + by, 12, 1600) }));
-                    } else if ("rect" in object) {
-                      const w = clamp(object.rect.w + by, 20, 16384);
-                      const h =
-                        object.type === "image"
-                          ? Math.round((w * object.rect.h) / object.rect.w)
-                          : clamp(object.rect.h + by, 20, 16384);
-                      commit(replaceObject(doc, { ...object, rect: { ...object.rect, w, h } }));
-                    } else if (object.type === "text") {
-                      const rect = bounds(object);
-                      const box = object.box ?? legacyBox(object);
-                      commit(
-                        replaceObject(doc, {
-                          ...object,
-                          points: [{ x: rect.x, y: rect.y }],
-                          box: {
-                            ...box,
-                            w: clamp(box.w + by, 20, 16384),
-                            h: clamp(box.h + by, 20, 16384),
-                          },
-                        }),
-                      );
-                    }
-                  }}
-                />
-              )}
-            </div>
-          ))}
+          .map((object) => {
+            const rect = objectBounds(object);
+            if (selected.size === 1 && object.type === "text" && editing?.id !== object.id) {
+              const textObject = object as Shape & { type: "text" };
+              return (
+                <div
+                  key={object.id}
+                  data-testid="text-box-frame"
+                  className="cv-text-frame"
+                  style={projected(rect)}
+                >
+                  {CROP_HANDLES.map((handle) => {
+                    const isCorner = handle.length === 2;
+                    const isHorizontalEdge = handle === "n" || handle === "s";
+                    return (
+                      <button
+                        key={handle}
+                        type="button"
+                        data-testid={`text-handle-${handle}`}
+                        data-text-handle={handle}
+                        aria-label={boxHandleLabel(handle, "text box")}
+                        className={`cv-crop-handle handle-${handle} ${CROP_HANDLE_CURSORS[handle]}`}
+                        onPointerDown={(event) => {
+                          if (event.button !== 0 || busy || editing) return;
+                          event.stopPropagation();
+                          event.preventDefault();
+                          stageRef.current!.focus({ preventScroll: true });
+                          stageRef.current!.setPointerCapture?.(event.pointerId);
+                          gesture.current = {
+                            type: "box-resize",
+                            object: textObject,
+                            handle,
+                            start: worldAt(screenAt(event.clientX, event.clientY)),
+                            initial: rect,
+                            next: doc,
+                          };
+                          setDragCursor(CROP_HANDLE_CURSORS[handle]);
+                        }}
+                        onKeyDown={(event) => {
+                          if (!["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"].includes(event.key)) return;
+                          event.preventDefault();
+                          const step = event.shiftKey ? 20 : 8;
+                          const dx = event.key === "ArrowRight" ? step : event.key === "ArrowLeft" ? -step : 0;
+                          const dy = event.key === "ArrowDown" ? step : event.key === "ArrowUp" ? -step : 0;
+                          const origin = cropHandlePoint(rect, handle);
+                          const nextRect = resizeBox(rect, handle, { x: origin.x + dx, y: origin.y + dy }, 64, 40);
+                          const existingBox = object.box ?? legacyBox(object);
+                          commit(
+                            replaceObject(doc, {
+                              ...object,
+                              points: [{ x: nextRect.x, y: nextRect.y }],
+                              box: { ...existingBox, w: nextRect.w, h: nextRect.h },
+                            }),
+                          );
+                        }}
+                      >
+                        <span
+                          className={`cv-text-grip ${
+                            isCorner ? "is-corner" : isHorizontalEdge ? "is-horiz" : "is-vert"
+                          }`}
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            }
+            return (
+              <div key={object.id} className="cv-selection-box" style={projected(rect)}>
+                {selected.size === 1 && ("rect" in object || object.type === "step") && (
+                  <button
+                    type="button"
+                    aria-label="Resize selected object"
+                    className="cv-resize-handle"
+                    onPointerDown={(event) => {
+                      if (event.button !== 0 || busy) return;
+                      event.stopPropagation();
+                      event.preventDefault();
+                      stageRef.current!.setPointerCapture?.(event.pointerId);
+                      gesture.current = {
+                        type: "resize",
+                        object,
+                        start: worldAt(screenAt(event.clientX, event.clientY)),
+                        next: doc,
+                      };
+                    }}
+                    onKeyDown={(event) => {
+                      if (!["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"].includes(event.key)) return;
+                      event.preventDefault();
+                      const by = ["ArrowRight", "ArrowDown"].includes(event.key) ? 10 : -10;
+                      if (object.type === "step") {
+                        commit(replaceObject(doc, { ...object, diameter: clamp(diameter + by, 12, 1600) }));
+                      } else if ("rect" in object) {
+                        const w = clamp(object.rect.w + by, 20, 16384);
+                        const h =
+                          object.type === "image"
+                            ? Math.round((w * object.rect.h) / object.rect.w)
+                            : clamp(object.rect.h + by, 20, 16384);
+                        commit(replaceObject(doc, { ...object, rect: { ...object.rect, w, h } }));
+                      }
+                    }}
+                  />
+                )}
+              </div>
+            );
+          })}
 
         {/* Floating Context Controls Bar */}
         <div className="cv-context-wrap" data-canvas-overlay>
@@ -1681,6 +1797,7 @@ function CanvasSession({
             active?.type === "step" ||
             tool === "text" ||
             active?.type === "text" ||
+            editing?.type === "text" ||
             (active && isEditable(active)) ||
             tool === "connect" ||
             region) && (
@@ -1752,12 +1869,14 @@ function CanvasSession({
                 </>
               )}
 
-              {(tool === "text" || active?.type === "text") && (
+              {(tool === "text" || active?.type === "text" || editing?.type === "text") && (
                 <TextBoxControls
                   value={currentBox}
                   onChange={(box, colorField) => {
                     setSettings((current) => ({ ...current, box }));
-                    if (active?.type === "text") {
+                    if (editing?.type === "text") {
+                      setEditing((current) => (current?.type === "text" ? { ...current, box } : current));
+                    } else if (active?.type === "text") {
                       const at = bounds(active);
                       commit(
                         replaceObject(doc, { ...active, points: [{ x: at.x, y: at.y }], box }),
@@ -1789,7 +1908,7 @@ function CanvasSession({
 
               {tool === "connect" && (
                 <span role="status" className="cv-readout">
-                  {connectionStart ? "Choose the destination card." : "Choose the first card."}
+                  {connectionStart ? "Choose the destination object." : "Choose the first object."}
                 </span>
               )}
 
@@ -1807,10 +1926,16 @@ function CanvasSession({
                 {doc.connections
                   .filter((edge) => edge.to === active.id || edge.from === active.id)
                   .map((edge) => {
-                    const other = doc.nodes.find(
+                    const otherNode = doc.nodes.find(
                       (node) => node.id === (edge.from === active.id ? edge.to : edge.from),
                     );
-                    const otherName = other && "text" in other ? other.text : "Original image area";
+                    const otherShape = doc.shapes.find(
+                      (shape) => shape.id === (edge.from === active.id ? edge.to : edge.from),
+                    );
+                    const otherName =
+                      otherNode && "text" in otherNode
+                        ? otherNode.text
+                        : otherShape?.text || "Original image area";
                     return (
                       <IconBtn
                         key={edge.id}
@@ -1897,16 +2022,32 @@ function CanvasSession({
         </section>
       )}
 
-      {/* Text / Card / Section Editor Modal */}
-      {editing && (
-        <ObjectDialog
+      {/* Rich Text / Section Editor */}
+      {editing && editing.type === "text" && (
+        <RichTextObjectDialog
+          object={editing}
+          close={() => setEditing(null)}
+          onChangeBox={(box) => {
+            setSettings((current) => ({ ...current, box }));
+            setEditing((current) => (current?.type === "text" ? { ...current, box } : current));
+          }}
+          onSave={(object) => {
+            commit(replaceObject(doc, object));
+            setEditing(null);
+            setSelected(new Set([object.id]));
+            setTool("select");
+          }}
+        />
+      )}
+      {editing && editing.type === "section" && (
+        <SectionDialog
           object={editing}
           close={() => setEditing(null)}
           onSave={(object) => {
             commit(replaceObject(doc, object));
             setEditing(null);
             setSelected(new Set([object.id]));
-            if (object.type === "section" || object.type === "card") setTool("select");
+            setTool("select");
           }}
         />
       )}
@@ -1982,6 +2123,7 @@ function useLastTool() {
   const [tool, update] = React.useState<Tool>(() => {
     try {
       const value = localStorage.getItem("tabsplus.canvas.tool");
+      if (value === "card") return "text";
       if (TOOLS.some(({ id }) => id === value)) return value as Tool;
     } catch {
       // storage unavailable
@@ -2007,22 +2149,132 @@ function acceptImageDrag(event: React.DragEvent) {
   event.stopPropagation();
 }
 
-function ObjectDialog({
+function hexToRgba(hex: string, opacityPct: number): string {
+  const parts = hex.match(/[\da-f]{2}/gi)?.map((part) => parseInt(part, 16));
+  if (!parts || parts.length < 3) return "transparent";
+  return `rgba(${parts[0]}, ${parts[1]}, ${parts[2]}, ${clamp(opacityPct, 0, 100) / 100})`;
+}
+
+function RichTextObjectDialog({
+  object,
+  onChangeBox,
+  onSave,
+  close,
+}: {
+  object: Shape & { type: "text" };
+  onChangeBox: (box: TextBox) => void;
+  onSave: (object: Shape & { type: "text" }) => void;
+  close: () => void;
+}) {
+  const [richDoc, setRichDoc] = React.useState<RichTextDoc>(() =>
+    ensureRichDoc(object.richDoc, object.text ?? ""),
+  );
+  const [plainText, setPlainText] = React.useState(() =>
+    object.text ?? richDocToPlainText(ensureRichDoc(object.richDoc, "")),
+  );
+  const box = object.box ?? DEFAULT_BOX;
+
+  React.useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        close();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [close]);
+
+  const handleSave = () => {
+    const trimmed = plainText.trim();
+    if (!trimmed) return;
+    onSave({
+      ...object,
+      text: trimmed,
+      richDoc,
+      box,
+    });
+  };
+
+  return (
+    <div
+      className="cv-modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Edit text"
+      data-testid="canvas-text-editor-dialog"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) close();
+      }}
+    >
+      <div className="cv-modal-card cv-rich-modal-card">
+        <div className="cv-rich-modal-head">
+          <h2 className="cv-modal-title">Text</h2>
+          <span className="cv-rich-modal-hint">⌘/Ctrl + Enter to apply</span>
+        </div>
+
+        <div className="cv-rich-modal-controls">
+          <TextBoxControls value={box} onChange={onChangeBox} />
+        </div>
+
+        <div
+          className="cv-rich-preview-frame"
+          data-testid="canvas-text-preview-box"
+          style={{
+            background: box.opacity > 0 ? hexToRgba(box.background, box.opacity) : "transparent",
+            border:
+              box.borderWidth > 0
+                ? `${box.borderWidth}px solid ${box.border}`
+                : "1px dashed var(--border-strong)",
+            borderRadius: `${box.borderRadius ?? 10}px`,
+          }}
+        >
+          <RichTextEditor
+            doc={richDoc}
+            onChange={(nextDoc, nextPlain) => {
+              setRichDoc(nextDoc);
+              setPlainText(nextPlain);
+            }}
+            fontFamily={box.fontFamily ?? DEFAULT_FONT_ID}
+            fontSize={box.fontSize}
+            textColor={object.color}
+            padding={box.padding ?? 16}
+            placeholder="Write text, headings, lists, or checklists…"
+            autoFocus
+            showToolbar
+            ariaLabel="Canvas rich text editor"
+            onSubmitShortcut={handleSave}
+          />
+        </div>
+
+        <div className="cv-modal-footer">
+          <button type="button" className="p-btn" onClick={close}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="p-btn primary"
+            disabled={!plainText.trim()}
+            onClick={handleSave}
+          >
+            Apply
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SectionDialog({
   object,
   onSave,
   close,
 }: {
-  object: Editable;
-  onSave: (object: Editable) => void;
+  object: CanvasNode & { type: "section" };
+  onSave: (object: CanvasNode & { type: "section" }) => void;
   close: () => void;
 }) {
   const [text, setText] = React.useState(object.text ?? "");
-  const label =
-    object.type === "section"
-      ? "Section name"
-      : object.type === "card"
-        ? "Text card content"
-        : "Annotation text";
 
   React.useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -2040,13 +2292,13 @@ function ObjectDialog({
       className="cv-modal-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label={label}
+      aria-label="Section name"
       onClick={(event) => {
         if (event.target === event.currentTarget) close();
       }}
     >
       <div className="cv-modal-card">
-        <h2 className="cv-modal-title">{label}</h2>
+        <h2 className="cv-modal-title">Section name</h2>
         <form
           className="cv-dialog-fields"
           onSubmit={(event) => {
@@ -2054,30 +2306,14 @@ function ObjectDialog({
             if (text.trim()) onSave({ ...object, text: text.trim() });
           }}
         >
-          {object.type === "section" ? (
-            <input
-              className="cv-field"
-              autoFocus
-              aria-label={label}
-              maxLength={200}
-              value={text}
-              onChange={(event) => setText(event.target.value)}
-            />
-          ) : (
-            <textarea
-              className="cv-textarea"
-              autoFocus
-              aria-label={label}
-              value={text}
-              maxLength={10000}
-              onChange={(event) => setText(event.target.value)}
-              onKeyDown={(event) => {
-                if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
-                  event.currentTarget.form?.requestSubmit();
-                }
-              }}
-            />
-          )}
+          <input
+            className="cv-field"
+            autoFocus
+            aria-label="Section name"
+            maxLength={200}
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+          />
           <div className="cv-modal-footer">
             <button type="button" className="p-btn" onClick={close}>
               Cancel

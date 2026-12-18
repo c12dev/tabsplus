@@ -1,6 +1,10 @@
 import * as React from "react";
 import { clamp, type ExportFormat } from "./canvas";
 import type { TextBox } from "./imageEditor";
+import { DEFAULT_FONT_ID } from "../rich-text/fonts";
+import { FontPicker } from "../rich-text/FontPicker";
+import { BorderControls, PaddingControls } from "../rich-text/StyleControls";
+import { FILL_STYLE_PRESETS, TEXT_SIZE_PRESETS, clampPadding } from "../rich-text/tiptap-utils";
 
 export const PALETTE = ["#e5484d", "#315da8", "#f5b740", "#2f7a56", "#0a2540", "#ffffff"];
 export const STROKES = [3, 6, 10];
@@ -78,17 +82,20 @@ export interface CanvasSettings {
 }
 
 export const DEFAULT_BOX: TextBox = {
-  w: 260,
-  h: 110,
-  fontSize: 24,
-  background: "#0a2540",
-  opacity: 0,
-  border: "#315da8",
-  borderWidth: 0,
+  w: 320,
+  h: 150,
+  fontSize: 20,
+  background: "#ffffff",
+  opacity: 96,
+  border: "#cbd5e1",
+  borderWidth: 1,
+  padding: 16,
+  fontFamily: DEFAULT_FONT_ID,
+  borderRadius: 10,
 };
 
 const DEFAULT_SETTINGS: CanvasSettings = {
-  color: PALETTE[0],
+  color: "#0a2540",
   width: STROKES[1],
   marker: null,
   box: null,
@@ -107,7 +114,7 @@ const DEFAULT_SETTINGS: CanvasSettings = {
   },
 };
 
-const SETTINGS_KEY = "tabsplus.canvas.settings.v1";
+const SETTINGS_KEY = "tabsplus.canvas.settings.v2";
 
 export function useCanvasSettings() {
   const [settings, setSettings] = React.useState<CanvasSettings>(() => {
@@ -117,6 +124,7 @@ export function useCanvasSettings() {
         return {
           ...DEFAULT_SETTINGS,
           ...saved,
+          box: saved.box ? { ...DEFAULT_BOX, ...saved.box } : null,
           export: { ...DEFAULT_SETTINGS.export, ...saved.export },
         };
       }
@@ -197,13 +205,36 @@ export function ColorField({
       <input
         className="cv-color"
         type="color"
-        value={value}
+        value={/^#[\da-f]{6}$/i.test(value) ? value : "#0a2540"}
         onChange={(event) => onChange(event.target.value, field)}
       />
     </label>
   );
 }
 
+function nearestFillPreset(opacity: number): "none" | "soft" | "solid" {
+  if (opacity <= 5) return "none";
+  if (opacity < 95) return "soft";
+  return "solid";
+}
+
+function nearestTextSize(fontSize: number): number {
+  let best: number = TEXT_SIZE_PRESETS[1].px;
+  let dist = Infinity;
+  for (const preset of TEXT_SIZE_PRESETS) {
+    const d = Math.abs(preset.px - fontSize);
+    if (d < dist) {
+      dist = d;
+      best = preset.px;
+    }
+  }
+  return best;
+}
+
+/**
+ * Visual, number-free Text box controls (Font, Text scale, Fill, Border & Border Color, Padding).
+ * Box position & dimensions are controlled directly on the canvas with crop-style 8-handle manipulation.
+ */
 export function TextBoxControls({
   value,
   onChange,
@@ -211,15 +242,98 @@ export function TextBoxControls({
   value: TextBox;
   onChange: (box: TextBox, field?: string) => void;
 }) {
+  const activeFill = nearestFillPreset(value.opacity);
+  const activeSize = nearestTextSize(value.fontSize);
+  const fillFieldId = React.useId();
+
   return (
-    <>
-      <NumberField label="Box width" value={value.w} min={20} max={16384} onChange={(w) => onChange({ ...value, w })} />
-      <NumberField label="Box height" value={value.h} min={20} max={16384} onChange={(h) => onChange({ ...value, h })} />
-      <NumberField label="Text size" value={value.fontSize} min={8} max={600} onChange={(fontSize) => onChange({ ...value, fontSize })} />
-      <ColorField label="Box fill" value={value.background} onChange={(background, field) => onChange({ ...value, background }, field)} />
-      <NumberField label="Fill opacity (%)" value={value.opacity} min={0} max={100} onChange={(opacity) => onChange({ ...value, opacity })} />
-      <ColorField label="Border color" value={value.border} onChange={(border, field) => onChange({ ...value, border }, field)} />
-      <NumberField label="Border width" value={value.borderWidth} min={0} max={50} onChange={(borderWidth) => onChange({ ...value, borderWidth })} />
-    </>
+    <div className="cv-text-controls" data-testid="text-box-controls">
+      <FontPicker
+        value={value.fontFamily ?? DEFAULT_FONT_ID}
+        ariaLabel="Text font family"
+        testId="canvas-font-picker"
+        onChange={(fontFamily) => onChange({ ...value, fontFamily })}
+      />
+
+      <div className="rt-style-group" aria-label="Text scale">
+        <span className="rt-style-label">Size</span>
+        <div className="rt-pill-group" role="radiogroup" aria-label="Text size">
+          {TEXT_SIZE_PRESETS.map((preset) => {
+            const active = activeSize === preset.px;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                className={`rt-pill-btn ${active ? "is-active" : ""}`}
+                data-testid={`text-size-${preset.id}`}
+                onClick={() => onChange({ ...value, fontSize: preset.px })}
+              >
+                {preset.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="rt-style-group" aria-label="Background fill">
+        <span className="rt-style-label">Fill</span>
+        <div className="rt-pill-group" role="radiogroup" aria-label="Box fill style">
+          {FILL_STYLE_PRESETS.map((preset) => {
+            const active = activeFill === preset.id;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                className={`rt-pill-btn ${active ? "is-active" : ""}`}
+                data-testid={`fill-preset-${preset.id}`}
+                onClick={() =>
+                  onChange({
+                    ...value,
+                    opacity: preset.opacity,
+                    borderRadius: value.borderRadius ?? 10,
+                  })
+                }
+              >
+                {preset.label}
+              </button>
+            );
+          })}
+        </div>
+        {value.opacity > 0 && (
+          <label className="rt-color-chip" title="Fill color">
+            <span className="sr-only">Box fill color</span>
+            <input
+              type="color"
+              aria-label="Box fill color"
+              data-testid="fill-color-input"
+              value={/^#[\da-f]{6}$/i.test(value.background) ? value.background : "#ffffff"}
+              onChange={(event) => onChange({ ...value, background: event.target.value }, fillFieldId)}
+            />
+          </label>
+        )}
+      </div>
+
+      <BorderControls
+        borderWidth={value.borderWidth}
+        borderColor={value.border}
+        onBorderWidthChange={(borderWidth) =>
+          onChange({
+            ...value,
+            borderWidth,
+            borderRadius: value.borderRadius ?? 10,
+          })
+        }
+        onBorderColorChange={(border, field) => onChange({ ...value, border }, field)}
+      />
+
+      <PaddingControls
+        padding={clampPadding(value.padding ?? 16)}
+        onChange={(padding) => onChange({ ...value, padding })}
+      />
+    </div>
   );
 }

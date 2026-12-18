@@ -1,0 +1,584 @@
+/* Apple Stickies-inspired styles for TabsPlus Stickies (New Tab, Collections & Pop-Out Windows) */
+
+.st-section {
+  width: 100%;
+  max-width: 960px;
+  margin-top: 34px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.st-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.st-topbar-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--nt-fg, var(--fg-1));
+}
+
+.st-topbar-title h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.st-topbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Filter & Search Bar */
+.st-filterbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--nt-tile-bg, var(--surface-raised));
+  border: 1px solid var(--nt-tile-border, var(--border-subtle));
+  backdrop-filter: blur(12px);
+}
+
+.st-search-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 180px;
+  min-width: 150px;
+  padding: 0 8px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-raised);
+  color: var(--fg-1);
+}
+
+.st-search-box input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  outline: none;
+  font-size: 12.5px;
+  color: var(--fg-1);
+}
+
+.st-clear-search {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--fg-muted);
+  cursor: pointer;
+  padding: 0;
+}
+.st-clear-search:hover {
+  background: var(--surface-hover);
+  color: var(--fg-1);
+}
+
+.st-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.st-color-filters {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.st-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-raised);
+  color: var(--fg-2);
+  font-size: 11.5px;
+  font-weight: 550;
+  cursor: pointer;
+}
+.st-filter-chip:hover {
+  border-color: var(--border-strong);
+  color: var(--fg-1);
+}
+.st-filter-chip.is-active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-ink);
+}
+
+.st-filter-select {
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 7px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-raised);
+  color: var(--fg-1);
+  font-size: 11.5px;
+}
+
+/* Grid & Collections */
+.st-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.st-collections {
+  width: 100%;
+  margin-top: 2px;
+}
+
+.st-col-body {
+  padding-top: 8px;
+}
+
+.st-empty-card {
+  padding: 20px;
+  border-radius: 14px;
+  border: 1px dashed var(--nt-tile-border, var(--border-strong));
+  background: var(--nt-tile-bg, var(--surface-raised));
+  backdrop-filter: blur(10px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  color: var(--nt-fg-muted, var(--fg-2));
+}
+.st-empty-card p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.st-empty-hint {
+  margin: 4px 0;
+  font-size: 12.5px;
+  color: var(--nt-fg-muted, var(--fg-muted));
+  text-align: center;
+}
+
+.st-undo-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  color: var(--fg-1);
+  font-size: 12.5px;
+  box-shadow: var(--shadow-sm);
+}
+
+.st-trash-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.st-trash-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--nt-fg, var(--fg-1));
+}
+
+/* Individual Sticky Surface */
+.st-note {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px -10px rgba(10, 22, 40, 0.24), 0 1px 3px rgba(10, 22, 40, 0.1);
+  transition: box-shadow 0.14s ease, transform 0.14s ease;
+  min-width: 0;
+}
+
+.st-note.mode-card {
+  min-height: 210px;
+  max-height: 440px;
+}
+
+.st-note.mode-card.is-collapsed {
+  min-height: 0;
+  max-height: none;
+}
+
+.st-note.is-translucent {
+  backdrop-filter: blur(18px) saturate(1.2);
+}
+
+.st-note.mode-card:hover {
+  box-shadow: 0 14px 32px -12px rgba(10, 22, 40, 0.3), 0 2px 6px rgba(10, 22, 40, 0.12);
+}
+
+.st-note.mode-popout,
+.st-note.mode-pip {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Tinted Header Strip (Apple Stickies Title Bar) */
+.st-header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  background: var(--st-header);
+  border-radius: 11px 11px 0 0;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.st-note.is-dark .st-header {
+  border-bottom-color: rgba(255, 255, 255, 0.09);
+}
+
+.st-note.is-collapsed .st-header {
+  border-radius: 11px;
+  border-bottom-color: transparent;
+}
+
+.st-note.mode-popout .st-header,
+.st-note.mode-pip .st-header {
+  border-radius: 0;
+}
+
+.st-title-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--st-ink);
+  font-size: 12.5px;
+  font-weight: 650;
+  padding: 2px 4px;
+  border-radius: 5px;
+  outline: none;
+}
+
+.st-title-input::placeholder {
+  color: var(--st-muted);
+  opacity: 0.9;
+  font-weight: 550;
+}
+
+.st-title-input:focus {
+  background: rgba(255, 255, 255, 0.35);
+}
+.st-note.is-dark .st-title-input:focus {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.st-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  flex-shrink: 0;
+}
+
+.st-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--st-muted);
+  cursor: pointer;
+  transition: background 0.1s ease, color 0.1s ease;
+}
+
+.st-icon-btn:hover {
+  background: rgba(0, 0, 0, 0.09);
+  color: var(--st-ink);
+}
+
+.st-note.is-dark .st-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.st-icon-btn.is-active {
+  background: rgba(0, 0, 0, 0.14);
+  color: var(--st-ink);
+}
+.st-note.is-dark .st-icon-btn.is-active {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.st-icon-btn.danger:hover {
+  color: var(--danger);
+}
+
+/* Body & Shared Rich Editor inside Sticky */
+.st-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 0 0 11px 11px;
+}
+
+.st-rich-editor .rt-toolbar {
+  background: rgba(255, 255, 255, 0.45);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  color: var(--st-ink);
+}
+
+.st-note.is-dark .st-rich-editor .rt-toolbar {
+  background: rgba(0, 0, 0, 0.24);
+  border-bottom-color: rgba(255, 255, 255, 0.1);
+}
+
+.st-rich-editor .rt-editor-body {
+  min-height: 120px;
+}
+
+.st-note.mode-popout .st-rich-editor .rt-editor-body,
+.st-note.mode-pip .st-rich-editor .rt-editor-body {
+  min-height: 0;
+  height: 100%;
+}
+
+/* Popovers (Style & Overflow Menu) */
+.st-popover-anchor {
+  position: relative;
+}
+
+.st-popover {
+  position: absolute;
+  top: calc(100% + 5px);
+  right: 0;
+  z-index: 90;
+  border-radius: 11px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-raised);
+  color: var(--fg-1);
+  box-shadow: var(--shadow-lg);
+}
+
+.st-style-popover {
+  width: 268px;
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.st-pop-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.st-pop-block {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.st-pop-label {
+  font-size: 11.5px;
+  font-weight: 550;
+  color: var(--fg-2);
+  white-space: nowrap;
+}
+
+.st-theme-swatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.st-theme-dot {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1.5px solid rgba(10, 37, 64, 0.25);
+  cursor: pointer;
+}
+
+.st-theme-dot.sm {
+  width: 17px;
+  height: 17px;
+}
+
+.st-theme-dot.is-selected {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.st-pop-select {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface);
+  color: var(--fg-1);
+  font-size: 12px;
+}
+
+.st-pop-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--fg-2);
+  cursor: pointer;
+}
+
+.st-menu-popover {
+  width: 174px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.st-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 9px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg-1);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.st-menu-item:hover {
+  background: var(--surface-hover);
+}
+
+.st-menu-item.danger {
+  color: var(--danger);
+}
+
+.st-mini-toast {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(10, 22, 40, 0.82);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 550;
+  pointer-events: none;
+}
+
+/* Pop-out Standalone Window */
+.st-popout-body,
+.st-popout-body #root,
+.st-popout-root {
+  margin: 0;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.st-popout-loading,
+.st-popout-empty {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 20px;
+  text-align: center;
+  color: var(--fg-2);
+}
+
+/* Side Panel / Popup Quick Stickies Card */
+.st-panel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.st-panel-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface);
+}
+
+.st-panel-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  border: 1px solid rgba(10, 37, 64, 0.2);
+}
+
+.st-panel-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.st-panel-meta strong {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.st-panel-meta small {
+  font-size: 11px;
+  color: var(--fg-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

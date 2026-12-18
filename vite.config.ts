@@ -14,6 +14,7 @@ export default defineConfig({
         "page-images": "page-images.html",
         canvas: "canvas.html",
         "save-link": "save-link.html",
+        sticky: "sticky.html",
         background: "src/background.ts",
       },
       output: { entryFileNames: "[name].js" },

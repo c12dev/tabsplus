@@ -18,6 +18,7 @@ import {
   rectsEqual,
   renderCanvasPreview,
   reorderObject,
+  resizeBox,
   resizeCrop,
   sceneBounds,
   union,
@@ -58,22 +59,29 @@ function recordingCanvas() {
 }
 
 describe("parseCanvas", () => {
-  it("keeps valid cards, sections, image cards, connections and drops invalid ones", () => {
+  it("migrates legacy card and text-card records to unified Text shapes while keeping sections, images, and connections", () => {
     const at = { x: 0, y: 0, w: 100, h: 60 };
-    const nodes = [
-      { id: "card", type: "card", color: "#f5b740", rect: at, text: "Note" },
-      { id: "section", type: "section", color: "#315da8", rect: at, text: "Group" },
-      { id: "image", type: "image", color: "#000000", rect: at, asset: "canvas-0b0e7a3c-1111-4222-8333-444455556666.png" },
-    ];
+    const sectionNode = { id: "section", type: "section", color: "#315da8", rect: at, text: "Group" };
+    const imageNode = {
+      id: "image",
+      type: "image",
+      color: "#000000",
+      rect: at,
+      asset: "canvas-0b0e7a3c-1111-4222-8333-444455556666.png",
+    };
     const connections = [{ id: "edge", from: "card", to: PRIMARY_IMAGE, color: "#e5484d", width: 3 }];
     const parsed = parseCanvas(
       JSON.stringify({
         version: 1,
-        shapes: [],
+        shapes: [
+          { id: "legacy-tc", type: "text-card", color: "#315da8", rect: { x: 10, y: 20, w: 180, h: 90 }, text: "Legacy card" },
+        ],
         crop: null,
         background: "#FFffFF",
         nodes: [
-          ...nodes,
+          { id: "card", type: "card", color: "#f5b740", rect: at, text: "Note" },
+          sectionNode,
+          imageNode,
           { id: "escape", type: "image", color: "#000000", rect: at, asset: "../item.json" },
           { id: "other", type: "image", color: "#000000", rect: at, asset: "original.png" },
           { id: "flat", type: "card", color: "#000000", rect: { ...at, w: 0 }, text: "x" },
@@ -86,10 +94,36 @@ describe("parseCanvas", () => {
         ],
       }),
     );
-    expect(parsed.nodes).toEqual(nodes);
+    expect(parsed.nodes).toEqual([sectionNode, imageNode]);
     expect(parsed.connections).toEqual(connections);
+    expect(parsed.shapes).toHaveLength(2);
+    const migratedCard = parsed.shapes.find((s) => s.id === "card")!;
+    expect(migratedCard.type).toBe("text");
+    expect(migratedCard.text).toBe("Note");
+    expect(migratedCard.box?.background).toBe("#f5b740");
+    expect(migratedCard.box?.opacity).toBe(100);
+    expect(migratedCard.box?.fontFamily).toBe("inter");
+    expect(migratedCard.richDoc?.type).toBe("doc");
+
+    const migratedTextCard = parsed.shapes.find((s) => s.id === "legacy-tc")!;
+    expect(migratedTextCard.type).toBe("text");
+    expect(migratedTextCard.text).toBe("Legacy card");
+    expect(migratedTextCard.color).toBe("#ffffff"); // contrasting ink on dark blue
+
     expect(parsed.background).toBe("#FFffFF");
     expect(parseCanvas(JSON.stringify({ version: 1, shapes: [], background: "url(x)" })).background).toBeNull();
+  });
+
+  it("resizes unified Text boxes smoothly across all 8 crop-style handles", () => {
+    const start = { x: 100, y: 80, w: 240, h: 120 };
+    expect(resizeBox(start, "se", { x: 400, y: 260 })).toEqual({ x: 100, y: 80, w: 300, h: 180 });
+    expect(resizeBox(start, "nw", { x: 60, y: 40 })).toEqual({ x: 60, y: 40, w: 280, h: 160 });
+    expect(resizeBox(start, "e", { x: 500, y: 140 })).toEqual({ x: 100, y: 80, w: 400, h: 120 });
+    expect(resizeBox(start, "w", { x: 180, y: 140 })).toEqual({ x: 180, y: 80, w: 160, h: 120 });
+    expect(resizeBox(start, "n", { x: 200, y: 50 })).toEqual({ x: 100, y: 50, w: 240, h: 150 });
+    expect(resizeBox(start, "s", { x: 200, y: 300 })).toEqual({ x: 100, y: 80, w: 240, h: 220 });
+    // Respects minimum box size
+    expect(resizeBox(start, "se", { x: 110, y: 90 }, 64, 40)).toEqual({ x: 100, y: 80, w: 64, h: 40 });
   });
 
   it("starts empty for missing, unreadable or foreign layers", () => {

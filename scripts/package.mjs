@@ -11,7 +11,7 @@ const manifest = {
   short_name: "Tabs+",
   version: pkg.version,
   description:
-    "A calm New Tab with categorized Quick Links, Tab Wrangler, screenshots, and a full standalone Canvas image editor.",
+    "A calm New Tab with categorized Quick Links, rich floating Stickies, Tab Wrangler, screenshots, and a standalone Canvas image editor.",
   minimum_chrome_version: "116",
   permissions: [
     "sidePanel",
@@ -46,6 +46,7 @@ const manifest = {
   commands: {
     "open-tabsplus": { description: "Open the TabsPlus side panel" },
     "save-quick-link": { description: "Save the active tab to Quick Links" },
+    "new-sticky": { description: "Open a new floating Sticky note" },
     "annotate-area": { description: "Capture an area and open it in TabsPlus Canvas" },
     "wrangler-toggle-lock": { description: "Lock or unlock the active tab in Tab Wrangler" },
     "wrangler-toggle-pause": { description: "Pause or resume Tab Wrangler auto-closing" },

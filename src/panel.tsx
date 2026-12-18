@@ -14,6 +14,13 @@ import {
 } from "./capture-settings";
 import { downloadFile } from "./utils";
 import { WranglerPanelCard } from "./wrangler-panel-card";
+import { getStickyDisplayTitle, getStickyTheme } from "./stickies/stickies-model";
+import {
+  createNewSticky,
+  openStickyPopout,
+  useStickiesStore,
+} from "./stickies/stickies-store";
+import "./stickies/stickies.css";
 import "./style.css";
 
 async function send(type: string, extra = {}): Promise<any> {
@@ -30,6 +37,11 @@ function Panel() {
   const [tab, setTab] = React.useState<{ title: string; url: string } | null>(null);
   const [saveMode, setSaveMode] = React.useState<"page" | "custom">("page");
   const { links, categories } = useQuickLinks();
+  const { notes: stickyNotes } = useStickiesStore();
+  const recentStickies = React.useMemo(
+    () => stickyNotes.filter((n) => n.trashedAt === null).slice(0, 4),
+    [stickyNotes],
+  );
 
   // Screenshot options
   const [screenshotAction, setScreenshotAction] = React.useState<ScreenshotAction>(
@@ -339,6 +351,65 @@ function Panel() {
         </a>
       </section>
 
+      {/* Stickies Quick Access */}
+      <section className="card" aria-label="Stickies">
+        <div className="card-title-row">
+          <h2 className="card-title">Stickies</h2>
+          <button
+            type="button"
+            className="p-btn primary"
+            disabled={!!busy}
+            onClick={() =>
+              void run("new-sticky", async () => {
+                const created = await createNewSticky();
+                await openStickyPopout(created.id);
+                if (popup) window.close();
+                return "Opened floating Sticky.";
+              })
+            }
+          >
+            + New Sticky
+          </button>
+        </div>
+
+        {recentStickies.length > 0 ? (
+          <div className="st-panel-list">
+            {recentStickies.map((note) => {
+              const theme = getStickyTheme(note.theme);
+              return (
+                <div className="st-panel-item" key={note.id}>
+                  <span className="st-panel-dot" style={{ background: theme.swatch }} aria-hidden="true" />
+                  <div className="st-panel-meta">
+                    <strong>{getStickyDisplayTitle(note)}</strong>
+                    {note.plainText && <small>{note.plainText.split("\n")[0]}</small>}
+                  </div>
+                  <button
+                    type="button"
+                    className="p-btn ghost"
+                    title="Pop out floating sticky"
+                    onClick={() => {
+                      void openStickyPopout(note.id).then(() => {
+                        if (popup) window.close();
+                      });
+                    }}
+                  >
+                    Pop out
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <p style={{ margin: 0, fontSize: 12, color: "var(--fg-muted)" }}>
+            Create rich floating Sticky notes that stay synced across TabsPlus.
+          </p>
+        )}
+
+        <a className="p-btn ghost full-btn" href="newtab.html#stickies" target="_blank" rel="noreferrer">
+          Open all Stickies
+        </a>
+      </section>
+
       <WranglerPanelCard />
 
       {receipt && (
@@ -349,6 +420,7 @@ function Panel() {
 
       <footer className="panel-footer">
         <a href="newtab.html" target="_blank" rel="noreferrer">New Tab</a>
+        <a href="newtab.html#stickies" target="_blank" rel="noreferrer">Stickies</a>
         <a href="canvas.html" target="_blank" rel="noreferrer">Canvas</a>
         <a href="privacy.html" target="_blank" rel="noreferrer">Privacy</a>
       </footer>

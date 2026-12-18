@@ -24,6 +24,7 @@ export const DEFAULT_DASHBOARD = {
   modules: {
     clock: true,
     links: true,
+    stickies: true,
     tabs: true,
   },
   links: DEFAULT_QUICK_LINKS,
@@ -85,6 +86,7 @@ export function normalizeDashboard(raw) {
     modules: {
       clock: typeof d.modules?.clock === "boolean" ? d.modules.clock : DEFAULT_DASHBOARD.modules.clock,
       links: typeof d.modules?.links === "boolean" ? d.modules.links : DEFAULT_DASHBOARD.modules.links,
+      stickies: typeof d.modules?.stickies === "boolean" ? d.modules.stickies : DEFAULT_DASHBOARD.modules.stickies,
       tabs: typeof d.modules?.tabs === "boolean" ? d.modules.tabs : DEFAULT_DASHBOARD.modules.tabs,
     },
     links,
