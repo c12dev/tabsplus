@@ -18,8 +18,7 @@ pnpm build
 
 1. Open `chrome://extensions` in Google Chrome.
 2. Enable **Developer mode** (top right).
-3. Click **Load unpacked** and select:
-   `/Users/taheny/vault/tabsplus/dist`
+3. Click **Load unpacked** and select the generated `dist/` folder in this repository.
 
 ## Checks
 

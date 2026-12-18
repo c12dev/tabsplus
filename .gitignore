@@ -4,4 +4,16 @@ artifacts/
 test-results/
 playwright-report/
 *.tsbuildinfo
+
+# Environment files
+.env*
+
+# OS & editor files
 .DS_Store
+._*
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
