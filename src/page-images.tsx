@@ -1,7 +1,7 @@
 import * as React from "react";
 import { createRoot } from "react-dom/client";
 import { zipBlobs } from "./image-zip.js";
-import { downloadFile } from "./utils";
+import { downloadFile, ensureOriginsPermission } from "./utils";
 import { getCaptureSettings } from "./capture-settings";
 import { fetchImage } from "./capture";
 import type { PageImageJob } from "./pageframe";
@@ -37,6 +37,10 @@ function PageImages() {
     setResult("");
     try {
       if (bundle && chosen.length > 1) {
+        if (!(await ensureOriginsPermission(chosen))) {
+          setResult("Allow access to the selected image sites to bundle them as a ZIP.");
+          return;
+        }
         const files = [];
         let total = 0;
         for (const [index, url] of chosen.entries()) {
@@ -75,6 +79,10 @@ function PageImages() {
     setBusy(true);
     setResult("");
     try {
+      if (!(await ensureOriginsPermission([url]))) {
+        setResult("Allow access to this image host to open it in TabsPlus Canvas.");
+        return;
+      }
       const reply = await chrome.runtime.sendMessage({
         type: "capture.openPageImageInCanvas",
         key,

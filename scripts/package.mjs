@@ -11,7 +11,7 @@ const manifest = {
   short_name: "Tabs+",
   version: pkg.version,
   description:
-    "A calm New Tab with categorized Quick Links, rich floating Stickies, Tab Wrangler, screenshots, and a standalone Canvas image editor.",
+    "Calm New Tab with categorized Quick Links, floating Stickies, Tab Wrangler, screenshots, and a built-in Canvas image editor.",
   minimum_chrome_version: "116",
   permissions: [
     "sidePanel",
@@ -24,7 +24,7 @@ const manifest = {
     "alarms",
   ],
   optional_permissions: ["downloads"],
-  host_permissions: ["https://*/*", "http://*/*"],
+  optional_host_permissions: ["https://*/*", "http://*/*"],
   chrome_url_overrides: { newtab: "newtab.html" },
   options_ui: { page: "newtab.html#settings", open_in_tab: true },
   background: { service_worker: "background.js", type: "module" },
@@ -59,7 +59,10 @@ const manifest = {
 
 const dist = path.join(root, "dist");
 fs.mkdirSync(dist, { recursive: true });
-fs.cpSync(path.join(root, "assets"), dist, { recursive: true });
+fs.cpSync(path.join(root, "assets"), dist, {
+  recursive: true,
+  filter: (src) => !src.endsWith(`${path.sep}logo.svg`) && !path.basename(src).startsWith("."),
+});
 fs.writeFileSync(
   path.join(dist, "manifest.json"),
   JSON.stringify(manifest, null, 2) + "\n",
@@ -70,6 +73,6 @@ if (process.argv.includes("--zip")) {
   fs.mkdirSync(directory, { recursive: true });
   const file = path.join(directory, `tabsplus-chrome-${pkg.version}.zip`);
   fs.rmSync(file, { force: true });
-  execFileSync("zip", ["-qr", file, "."], { cwd: dist });
+  execFileSync("zip", ["-qr", file, ".", "-x", "*.DS_Store", "__MACOSX/*"], { cwd: dist });
   process.stdout.write(`${file}\n`);
 }

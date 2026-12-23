@@ -4,45 +4,67 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <title>TabsPlus Privacy</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/32.png" />
+    <title>TabsPlus — Privacy Policy</title>
     <style>
       body {
         font: 15px/1.65 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
         max-width: 680px;
-        padding: 36px 24px;
+        padding: 36px 24px 56px;
         margin: auto;
         color: #0a2540;
         background: #f5f8fc;
       }
-      h1 { font-size: 26px; letter-spacing: -0.02em; }
+      h1 { font-size: 26px; letter-spacing: -0.02em; margin-bottom: 6px; }
+      .updated { font-size: 13px; color: #52667a; margin-top: 0; margin-bottom: 24px; }
       h2 { font-size: 16px; margin-top: 26px; }
+      ul { padding-left: 20px; }
+      li { margin-bottom: 8px; }
       a { color: #155fd5; }
       @media (prefers-color-scheme: dark) {
         body { color: #edf3fc; background: #08111f; }
+        .updated { color: #94a8c0; }
         a { color: #70a9ff; }
       }
     </style>
   </head>
   <body>
-    <h1>TabsPlus — Privacy</h1>
+    <h1>TabsPlus — Privacy Policy</h1>
+    <p class="updated">Last updated: December 2026</p>
     <p>
-      TabsPlus is a completely standalone Chrome extension providing a calm New Tab page with categorized Quick Links, Tab Wrangler, screenshots, screen recording, and a full built-in Canvas image editor.
+      TabsPlus is a standalone Chrome extension providing a calm New Tab page with categorized Quick Links, rich floating Stickies, Tab Wrangler, screenshots, screen recording, and a built-in Canvas image editor. TabsPlus does not collect, sell, or transmit your personal data to any TabsPlus server.
     </p>
-    <h2>Everything stays on your device</h2>
+
+    <h2>Data stored locally on your device</h2>
     <ul>
-      <li><strong>New Tab preferences, Quick Links &amp; Categories</strong> are stored locally in your Chrome profile (and custom wallpapers in IndexedDB).</li>
-      <li><strong>Tab Wrangler rules, Tab Corral &amp; saved sessions</strong> remain strictly local in Chrome storage.</li>
+      <li><strong>New Tab preferences, Quick Links &amp; Categories</strong> are stored locally in your Chrome profile (<code>chrome.storage.local</code>), and custom uploaded wallpapers are stored locally in IndexedDB.</li>
+      <li><strong>Stickies &amp; Collections</strong> are stored locally in IndexedDB and synced in real time strictly between open TabsPlus views inside your browser using local browser APIs (<code>BroadcastChannel</code> and extension messaging).</li>
+      <li><strong>Tab Wrangler rules, Tab Corral &amp; saved sessions</strong> remain strictly local in Chrome storage (<code>chrome.storage.local</code>).</li>
       <li><strong>Screenshots, screen recordings &amp; Canvas projects</strong> are captured, edited, and saved entirely locally in your browser using IndexedDB and standard Web APIs.</li>
+      <li><strong>Fonts</strong> used in Canvas and Stickies are bundled locally inside the extension package and never fetched from remote font CDNs.</li>
     </ul>
-    <h2>Optional external requests</h2>
+
+    <h2>Optional &amp; user-initiated external requests</h2>
     <ul>
-      <li><strong>Weather (opt-in)</strong>: If you enable Weather on New Tab, only the ZIP code or city you enter is sent to Open-Meteo to look up local weather.</li>
-      <li><strong>Quick Link favicons</strong>: Icons for your Quick Links may be loaded via Google's favicon service, with a local letter fallback when offline.</li>
-      <li><strong>Wallpaper URLs (user-initiated)</strong>: When you paste a wallpaper link, TabsPlus fetches that page or image URL to resolve the wallpaper image.</li>
+      <li><strong>Weather (opt-in)</strong>: Disabled by default. Only if you enable Weather and enter a ZIP code or city on New Tab is that location query sent to Open-Meteo (<code>geocoding-api.open-meteo.com</code> and <code>api.open-meteo.com</code>) to fetch local weather.</li>
+      <li><strong>Quick Link favicons</strong>: Icons for your saved Quick Links are requested by domain via Google's favicon service (<code>www.google.com/s2/favicons</code>) with <code>no-referrer</code>, with a local letter fallback when offline.</li>
+      <li><strong>Wallpaper URLs (user-initiated)</strong>: Only when you paste a wallpaper link in Settings does TabsPlus request access to that site and fetch the page or image URL (without cookies or referrer) to resolve the wallpaper image.</li>
+      <li><strong>Web Search (user-initiated)</strong>: Submitting a search from New Tab uses your browser's configured default search engine (via Chrome's Search API) or navigates to Google / Google AI if you select those modes.</li>
     </ul>
+
+    <h2>Permissions</h2>
+    <p>
+      TabsPlus requests only the permissions required for its features. Broad website access is <strong>not</strong> requested on install; optional per-site host permissions are requested on demand only when you initiate a Side Panel capture, resolve a Wallpaper URL, or import a cross-origin image into Canvas. Download permission is requested optionally only if you choose to save multiple page images individually.
+    </p>
+
     <h2>No analytics, accounts, or tracking</h2>
     <p>
-      TabsPlus requires no external desktop app, no account, and includes no analytics, advertising, tracking IDs, or remote crash reporting.
+      TabsPlus requires no account and no external companion app, executes no remotely hosted code, and includes no analytics, advertising, tracking identifiers, or remote crash reporting.
+    </p>
+
+    <h2>Deleting your data</h2>
+    <p>
+      Because all data is stored locally on your device, you can remove individual links, stickies, canvases, sessions, or Tab Corral entries directly inside TabsPlus, clear the extension's site data in Chrome settings, or uninstall TabsPlus to delete all locally stored data.
     </p>
   </body>
 </html>

@@ -252,9 +252,7 @@
     };
   }
 
-  function containerHudCopy(intent) {
-    if (intent === "clip") return { title: "Select content to save", hint: "Click to save · Esc to cancel" };
-    if (intent === "record") return { title: "Select a container to record", hint: "Click to record · Esc to cancel" };
+  function containerHudCopy() {
     return { title: "Select a container", hint: "Includes off-screen content" };
   }
 
@@ -282,7 +280,10 @@
     const hud = el("div", "hud");
     hud.setAttribute("role", "toolbar");
     hud.setAttribute("aria-label", "TabsPlus screenshot");
-    hud.innerHTML = `<strong>${title}</strong><span>${hint}</span>`;
+    const heading = document.createElement("strong");
+    heading.textContent = title;
+    const sub = document.createElement("span");
+    sub.textContent = hint;
     const cancel = el("button", "cancel");
     cancel.type = "button";
     cancel.textContent = "Cancel";
@@ -290,7 +291,7 @@
       event.preventDefault();
       teardown(true);
     });
-    hud.append(cancel);
+    hud.append(heading, sub, cancel);
     return hud;
   }
 
@@ -465,43 +466,21 @@
   async function finishContainer() {
     const intent = session?.intent || "image";
     const extent = session?.extent === "viewport" ? "viewport" : "full";
-    const rect = intent === "clip" && picked
-      ? (() => { const box = picked.getBoundingClientRect(); return { x: box.x, y: box.y, width: box.width, height: box.height }; })()
-      : elementViewportRect();
-    const snapshot = intent === "clip" ? globalThis.NifflContainerExtractor?.extract(picked) : null;
+    const rect = elementViewportRect();
     dropOverlay();
     await nextPaint();
     const payload = {
-      type: intent === "clip" ? "CLIP_CONTAINER_CAPTURED" : "CONTAINER_CAPTURED",
+      type: "CONTAINER_CAPTURED",
       intent,
       extent,
       rect,
       viewport: viewportMeta(),
       label: picked ? describe(picked) : "container",
-      ...(intent === "clip" ? { snapshot } : {}),
     };
-    if (intent === "record" && globalThis.CropTarget?.fromElement && picked) {
-      try {
-        payload.cropTarget = await CropTarget.fromElement(picked);
-      } catch {
-        // Region Capture is optional
-      }
-    }
     try {
       const response = await api.runtime.sendMessage(payload);
       if (response?.ok === false && response.error) throw new Error(response.error);
     } catch (error) {
-      if (payload.cropTarget) {
-        delete payload.cropTarget;
-        try {
-          const retry = await api.runtime.sendMessage(payload);
-          if (retry?.ok === false && retry.error) throw new Error(retry.error);
-          return;
-        } catch (retryError) {
-          flashError(retryError.message || "Could not capture that block.");
-          return;
-        }
-      }
       flashError(error.message || "Could not capture that block.");
     }
   }

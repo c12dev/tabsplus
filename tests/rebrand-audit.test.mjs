@@ -42,6 +42,7 @@ test("source, assets, scripts, and built dist contain zero Pensiv or companion-s
 
   const forbidden = [
     /\bpensiv\b/i,
+    /\bniffl/i,
     /nativeMessaging/i,
     /connectNative/i,
     /127\.0\.0\.1/,
@@ -64,7 +65,35 @@ test("source, assets, scripts, and built dist contain zero Pensiv or companion-s
   assert.deepEqual(violations, [], `Found forbidden leftover references:\n${violations.join("\n")}`);
 });
 
-test("dist/manifest.json is valid MV3 for TabsPlus with all required icons and entry files present", () => {
+test("source and assets contain zero unsafe DOM/code execution sinks (innerHTML, eval, new Function)", () => {
+  const dirsToCheck = [path.join(root, "src"), path.join(root, "assets")];
+  const files = dirsToCheck
+    .flatMap((dir) => walk(dir))
+    .filter((file) => /\.(ts|tsx|js|mjs|cjs)$/i.test(file));
+
+  const unsafePatterns = [
+    /\.innerHTML\s*=/,
+    /\.outerHTML\s*=/,
+    /dangerouslySetInnerHTML/,
+    /\beval\s*\(/,
+    /new\s+Function\s*\(/,
+    /document\.write\s*\(/,
+  ];
+
+  const violations = [];
+  for (const file of files) {
+    const content = fs.readFileSync(file, "utf8");
+    for (const pattern of unsafePatterns) {
+      if (pattern.test(content)) {
+        violations.push(`${path.relative(root, file)} matched ${pattern}`);
+      }
+    }
+  }
+
+  assert.deepEqual(violations, [], `Found unsafe DOM/eval sinks:\n${violations.join("\n")}`);
+});
+
+test("dist/manifest.json is valid MV3 and meets Chrome Web Store requirements", () => {
   const distDir = path.join(root, "dist");
   const manifestPath = path.join(distDir, "manifest.json");
   assert.ok(fs.existsSync(manifestPath), "dist/manifest.json must exist (run pnpm build first)");
@@ -72,12 +101,21 @@ test("dist/manifest.json is valid MV3 for TabsPlus with all required icons and e
 
   assert.equal(manifest.manifest_version, 3);
   assert.equal(manifest.name, "TabsPlus");
+  assert.ok(manifest.name.length <= 75, `name exceeds CWS 75-char limit (${manifest.name.length})`);
   assert.equal(manifest.short_name, "Tabs+");
+  assert.ok(manifest.short_name.length <= 12, `short_name exceeds 12-char limit (${manifest.short_name.length})`);
+  assert.ok(
+    typeof manifest.description === "string" && manifest.description.length > 0 && manifest.description.length <= 132,
+    `manifest description must be 1..132 chars for Chrome Web Store (got ${manifest.description?.length})`,
+  );
   assert.equal(manifest.permissions.includes("nativeMessaging"), false);
   assert.equal(
-    (manifest.host_permissions || []).some((h) => /127\.0\.0\.1|localhost/i.test(h)),
+    (manifest.host_permissions || []).some((h) => /127\.0\.0\.1|localhost|<all_urls>|^\*|https?:\/\/\*/i.test(h)),
     false,
+    "Avoid broad or localhost mandatory host_permissions; use activeTab + optional_host_permissions",
   );
+  assert.deepEqual(manifest.optional_host_permissions, ["https://*/*", "http://*/*"]);
+  assert.equal(fs.existsSync(path.join(distDir, "icons", "logo.svg")), false, "Dev SVG source should not be shipped in dist/");
 
   const requiredFiles = [
     manifest.background.service_worker,
