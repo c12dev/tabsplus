@@ -12,7 +12,7 @@ import {
   SCREENSHOT_ACTIONS,
   type ScreenshotAction,
 } from "./capture-settings";
-import { downloadFile } from "./utils";
+import { downloadFile, ensureOriginsPermission } from "./utils";
 import { WranglerPanelCard } from "./wrangler-panel-card";
 import { getStickyDisplayTitle, getStickyTheme } from "./stickies/stickies-model";
 import {
@@ -126,8 +126,22 @@ function Panel() {
     });
   };
 
+  const ensureCapturePermission = async () => {
+    if (popup) return; // Toolbar popup click automatically grants activeTab.
+    if (!tab?.url) {
+      throw new Error("Open a regular web page first.");
+    }
+    const granted = await ensureOriginsPermission([tab.url]);
+    if (!granted) {
+      throw new Error(
+        "Allow access to this site to capture from the Side Panel, or use the toolbar popup.",
+      );
+    }
+  };
+
   const takeShot = (mode: "visible" | "area" | "full") => {
     void run(mode, async () => {
+      await ensureCapturePermission();
       const closesForSelection = popup && mode === "area";
       const capture = send("capture.screenshot", {
         mode,
@@ -284,6 +298,7 @@ function Panel() {
             disabled={!!busy}
             onClick={() =>
               void run("container", async () => {
+                await ensureCapturePermission();
                 await send("capture.pickContainer");
                 if (popup) window.close();
                 return "Click a page element, then select Capture container.";
@@ -338,6 +353,7 @@ function Panel() {
           disabled={!!busy}
           onClick={() =>
             void run("images", async () => {
+              await ensureCapturePermission();
               const res = await send("capture.pageImages");
               if (popup) window.close();
               return `Found ${res.count} image${res.count === 1 ? "" : "s"} on this page.`;

@@ -161,7 +161,21 @@ async function openImageUrlInCanvas(srcUrl: string) {
   return openBlobInCanvas(blob, name);
 }
 
+async function openImagePermissionPromptInCanvas(srcUrl: string) {
+  const parsed = new URL(srcUrl);
+  if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password) {
+    throw new Error("Choose a web image.");
+  }
+  const key = `pendingImage:${crypto.randomUUID()}`;
+  await chrome.storage.session.set({
+    [key]: { url: parsed.href, deadline: Date.now() + 10 * 60 * 1000 },
+  });
+  const url = chrome.runtime.getURL(`canvas.html?${new URLSearchParams({ importImage: key })}`);
+  await chrome.tabs.create({ url });
+}
+
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
+  if (!message || typeof message !== "object") return;
   if (message.type === "CONTAINER_CAPTURED" || message.type === "PICK_CANCELLED") {
     void (async () => {
       const tab = await serial(() => acceptContainerPick(sender));
@@ -305,6 +319,14 @@ chrome.runtime.onInstalled.addListener(() => {
 });
 
 chrome.commands.onCommand.addListener((command, tab) => {
+  // Handle sidePanel.open synchronously to preserve the user gesture in MV3.
+  if (command === "open-tabsplus") {
+    if (tab?.windowId !== undefined) {
+      void chrome.sidePanel.open({ windowId: tab.windowId }).catch(() => {});
+    }
+    return;
+  }
+
   void handleWranglerCommand(command, tab).then((handled) => {
     if (handled) return;
     if (command === "save-quick-link" && tab?.url) {
@@ -325,10 +347,6 @@ chrome.commands.onCommand.addListener((command, tab) => {
         await finishCapturedBlob(tab, blob, "Screenshot of", "canvas");
         notifyBadge("OK");
       })().catch(() => notifyBadge("!"));
-      return;
-    }
-    if (tab?.windowId !== undefined) {
-      void chrome.sidePanel.open({ windowId: tab.windowId });
     }
   });
 });
@@ -347,8 +365,12 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
       return;
     }
     if (info.menuItemId === "tabsplus-edit-image" && info.srcUrl) {
-      await openImageUrlInCanvas(info.srcUrl);
-      notifyBadge("OK");
+      try {
+        await openImageUrlInCanvas(info.srcUrl);
+        notifyBadge("OK");
+      } catch {
+        await openImagePermissionPromptInCanvas(info.srcUrl);
+      }
       return;
     }
     if (info.menuItemId === "tabsplus-save-sticky" && info.selectionText?.trim()) {

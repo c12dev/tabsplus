@@ -53,7 +53,11 @@ export function pickArea(): Promise<{
     overlay.className = "overlay";
     const hud = document.createElement("div");
     hud.className = "hud";
-    hud.innerHTML = `<strong>Drag to select an area</strong><span>Esc to cancel</span>`;
+    const hudTitle = document.createElement("strong");
+    hudTitle.textContent = "Drag to select an area";
+    const hudHint = document.createElement("span");
+    hudHint.textContent = "Esc to cancel";
+    hud.append(hudTitle, hudHint);
     const box = document.createElement("div");
     box.className = "box";
     const dim = document.createElement("div");

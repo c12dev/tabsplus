@@ -1,4 +1,5 @@
 import * as React from "react";
+import { ensureOriginsPermission } from "./utils";
 import {
   classifyWallpaperUrl,
   validateWallpaperInputUrl,
@@ -35,18 +36,6 @@ function probeImage(url: string, timeoutMs = 10_000): Promise<{ width: number; h
     img.onerror = () => finish(null);
     img.src = url;
   });
-}
-
-async function ensureOriginsPermission(origins: string[]): Promise<boolean> {
-  const unique = [...new Set(origins.filter(Boolean))];
-  if (!unique.length || !chrome.permissions) return true;
-  try {
-    const already = await chrome.permissions.contains({ origins: unique });
-    if (already) return true;
-    return await chrome.permissions.request({ origins: unique });
-  } catch {
-    return false;
-  }
 }
 
 export function WallpaperUrlPicker({

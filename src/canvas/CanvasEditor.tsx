@@ -34,7 +34,8 @@ import {
   Unlink2,
 } from "lucide-react";
 import { BrandMark } from "../BrandMark";
-import { downloadFile } from "../utils";
+import { fetchImage } from "../capture";
+import { downloadFile, ensureOriginsPermission } from "../utils";
 import { RichTextEditor } from "../rich-text/RichTextEditor";
 import { DEFAULT_FONT_ID } from "../rich-text/fonts";
 import {
@@ -328,6 +329,7 @@ function CanvasSession({
   const [error, setError] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(!!source);
   const [loadFailed, setLoadFailed] = React.useState(false);
+  const [pendingExternalImage, setPendingExternalImage] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [space, setSpace] = React.useState(false);
   const [view, setView] = React.useState(INITIAL_VIEW);
@@ -380,6 +382,50 @@ function CanvasSession({
     () => new Map([...images].map(([id, file]) => [id, file.image])),
     [images],
   );
+
+  React.useEffect(() => {
+    const key = new URLSearchParams(search).get("importImage");
+    if (!key || !key.startsWith("pendingImage:") || !globalThis.chrome?.storage?.session) return;
+    let cancelled = false;
+    void chrome.storage.session.get(key).then((stored) => {
+      if (cancelled) return;
+      const entry = stored[key] as { url?: string; deadline?: number } | undefined;
+      if (entry?.url && (!entry.deadline || entry.deadline > Date.now())) {
+        setPendingExternalImage(entry.url);
+      } else {
+        setError("That image request expired. Right-click the image again to edit it in Canvas.");
+      }
+      void chrome.storage.session.remove(key).catch(() => {});
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [search]);
+
+  const loadPendingExternalImage = async () => {
+    if (!pendingExternalImage) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const granted = await ensureOriginsPermission([pendingExternalImage]);
+      if (!granted) {
+        setError("Allow site access to load this cross-origin image into Canvas.");
+        return;
+      }
+      const blob = await fetchImage(pendingExternalImage);
+      const name = (new URL(pendingExternalImage).pathname.split("/").pop() || "image").slice(0, 80);
+      const loaded = await imageFromBlob(blob, name);
+      setBase(loaded);
+      setSuggestedName(name);
+      setPendingExternalImage(null);
+      needsFit.current = true;
+      onNavigate("");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not load that image.");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   React.useEffect(() => {
     if (!source) return;
@@ -1598,6 +1644,38 @@ function CanvasSession({
             <span role="status" className="cv-loading">
               Loading canvas…
             </span>
+          ) : pendingExternalImage ? (
+            <div className="cv-empty-wrap">
+              <div className="cv-empty-card">
+                <h2>Open web image in Canvas</h2>
+                <p>
+                  Allow TabsPlus one-time access to{" "}
+                  <strong>{(() => { try { return new URL(pendingExternalImage).hostname; } catch { return "this site"; } })()}</strong>{" "}
+                  to import this image into your offline Canvas.
+                </p>
+                <div className="cv-empty-actions">
+                  <button
+                    type="button"
+                    className="p-btn primary"
+                    onClick={() => void loadPendingExternalImage()}
+                    disabled={busy}
+                  >
+                    {busy ? "Loading…" : "Allow & open image"}
+                  </button>
+                  <button
+                    type="button"
+                    className="p-btn"
+                    onClick={() => {
+                      setPendingExternalImage(null);
+                      onNavigate("");
+                    }}
+                    disabled={busy}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            </div>
           ) : (
             <div className="cv-empty-wrap">
               <div className="cv-empty-card">

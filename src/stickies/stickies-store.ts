@@ -43,6 +43,16 @@ type SyncPayload = {
 type SyncListener = (payload: SyncPayload) => void;
 const localListeners = new Set<SyncListener>();
 let sharedChannel: BroadcastChannel | null = null;
+let writeChain: Promise<unknown> = Promise.resolve();
+
+function serializeWrite<T>(fn: () => Promise<T>): Promise<T> {
+  const next = writeChain.then(fn);
+  writeChain = next.then(
+    () => {},
+    () => {},
+  );
+  return next;
+}
 
 function getChannel(): BroadcastChannel | null {
   if (typeof BroadcastChannel === "undefined") return null;
@@ -214,14 +224,16 @@ export async function createNewSticky(input?: {
   return saveStickyNote(note);
 }
 
-export async function patchStickyNote(
+export function patchStickyNote(
   id: string,
   patch: Partial<Omit<StickyNote, "id" | "createdAt">>,
 ): Promise<StickyNote | null> {
-  const existing = await getStickyById(id);
-  if (!existing) return null;
-  const updated = updateStickyNote(existing, patch);
-  return saveStickyNote(updated);
+  return serializeWrite(async () => {
+    const existing = await getStickyById(id);
+    if (!existing) return null;
+    const updated = updateStickyNote(existing, patch);
+    return saveStickyNote(updated);
+  });
 }
 
 export async function duplicateStickyById(id: string): Promise<StickyNote | null> {
